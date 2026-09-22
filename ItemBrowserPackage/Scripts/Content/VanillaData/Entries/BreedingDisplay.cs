@@ -26,6 +26,7 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 				dontLocalizeFormatFields = true,
 				color = UserInterfaceUtility.DescriptionColor
 			});
+			
 			description.AddPadding();
 			description.AddLine(new TextAndFormatFields {
 				text = "ItemBrowser-ObjectEntryDescriptions/Breeding_1",
@@ -36,9 +37,35 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 				color = UserInterfaceUtility.DescriptionColor
 			});
 			
-			// 60% chance to inherit the color of a random parent
-			// 40% chance to mutate and be given a random color
-			// - Variation 1: 33.3%
+			description.AddPadding();
+			description.AddLine(new TextAndFormatFields {
+				text = "ItemBrowser-ObjectEntryDescriptions/Breeding_2",
+				formatFields = new[] {
+					UserInterfaceUtility.FormatChance(1f - entry.MutationChance)
+				},
+				dontLocalizeFormatFields = true,
+				color = UserInterfaceUtility.DescriptionColor
+			});
+			description.AddLine(new TextAndFormatFields {
+				text = "ItemBrowser-ObjectEntryDescriptions/Breeding_3",
+				formatFields = new[] {
+					UserInterfaceUtility.FormatChance(entry.MutationChance)
+				},
+				dontLocalizeFormatFields = true,
+				color = UserInterfaceUtility.DescriptionColor
+			});
+
+			foreach (var (mutationIndex, mutationChance) in entry.MutationOptions) {
+				description.AddLine(new TextAndFormatFields {
+					text = "ItemBrowser-ObjectEntryDescriptions/Breeding_4",
+					formatFields = new[] {
+						(mutationIndex + 1).ToString(),
+						UserInterfaceUtility.FormatChance(mutationChance)
+					},
+					dontLocalizeFormatFields = true,
+					color = UserInterfaceUtility.DescriptionColor
+				});
+			}
 		}
 	}
 }

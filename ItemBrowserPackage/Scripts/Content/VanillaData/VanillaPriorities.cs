@@ -33,8 +33,10 @@
 		public const int StructureContents = 5000;
 		public const int TerritoryContents = 4900;
 		public const int UpgradeMaterial = 4800;
-		public const int PetTalents = 4700;
-		public const int PrimaryLootTable = 4600;
+		public const int PetColors = 4700;
+		public const int PetTalents = 4600;
+		public const int CattleColors = 4500;
+		public const int PrimaryLootTable = 4400;
 		public const int Miscellaneous = 0;
 	}
 }

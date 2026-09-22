@@ -110,7 +110,9 @@ namespace ItemBrowser.Content.VanillaData {
 				new SeedExtracting.Provider(),
 				new CritterCatching.Provider(),
 				new PetTalents.Provider(),
-				new Saddling.Provider()
+				new Saddling.Provider(),
+				new CattleColors.Provider(),
+				new PetColors.Provider()
 			};
 			
 			foreach (var provider in providers)
