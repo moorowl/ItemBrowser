@@ -3,11 +3,11 @@ using System.Linq;
 using ItemBrowser.Utilities;
 
 namespace ItemBrowser.Common.Api.SortingAndFiltering {
-	public class GroupResults {
+	public class GroupingResults {
 		private readonly Dictionary<ObjectDataCD, int> _groupIndexes;
 		private readonly Dictionary<int, string> _groupNames;
 		
-		private GroupResults(Dictionary<ObjectDataCD, int> groupIndexes, Dictionary<int, string> groupNames) {
+		private GroupingResults(Dictionary<ObjectDataCD, int> groupIndexes, Dictionary<int, string> groupNames) {
 			_groupIndexes = groupIndexes;
 			_groupNames = groupNames;
 		}
@@ -23,17 +23,17 @@ namespace ItemBrowser.Common.Api.SortingAndFiltering {
 			return _groupNames.GetValueOrDefault(index);
 		}
 
-		public static GroupResults Create(Group group, HashSet<ObjectDataCD> objectsToGroup) {
+		public static GroupingResults Create(Grouping grouping, HashSet<ObjectDataCD> objectsToGroup) {
 			var groupIndexes = new Dictionary<ObjectDataCD, int>();
 			var groupNames = new Dictionary<int, string>();
 			
-			for (var i = 0; i < group.Names.Length; i++)
-				groupNames[i] = group.Names[i];
+			for (var i = 0; i < grouping.Terms.Length; i++)
+				groupNames[i] = grouping.Terms[i];
 
 			foreach (var objectData in objectsToGroup)
-				groupIndexes.TryAdd(objectData, group.Function(objectData));
+				groupIndexes.TryAdd(objectData, grouping.Function(objectData));
 
-			return new GroupResults(groupIndexes, groupNames);
+			return new GroupingResults(groupIndexes, groupNames);
 		}
 	}
 }

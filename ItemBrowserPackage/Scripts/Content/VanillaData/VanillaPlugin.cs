@@ -72,6 +72,7 @@ namespace ItemBrowser.Content.VanillaData {
 
 			AddSorters(registry);
 			AddFilters(registry);
+			AddGroupings(registry);
 		}
 
 		private static void AddProviders(ItemBrowserRegistry registry) {
@@ -786,6 +787,57 @@ namespace ItemBrowser.Content.VanillaData {
 					Group = usageGroup
 				});
 			}
+		}
+
+		private static void AddGroupings(ItemBrowserRegistry registry) {
+			// none
+			registry.AddGrouping(new Grouping("ItemBrowser-GroupingNames/None") {
+				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Creatures | FilterAndSorterScope.Checklist
+			});
+			
+			/* mod
+			registry.AddGrouping(new Grouping("ItemBrowser-GroupingNames/Mod") {
+				Scope = FilterAndSorterScope.All
+			});*/
+			
+			// category
+			var categoryNames = new List<string>();
+			var objectIdToCategoryIndex = new Dictionary<ObjectID, int>();
+			var objectIDCategoryCollection = Manager.ui.parentCategoryCollection.Get();
+			
+			foreach (ObjectIDCategoryDataBlock parentCategory in objectIDCategoryCollection) {
+				if (parentCategory.icon != null && parentCategory.orderedSubCategories != null) {
+					foreach (ObjectIDCategoryDataBlock subCategory in parentCategory.orderedSubCategories.Get()) {
+						if (subCategory.icon != null) {
+							subCategory.UpdateObjectIdsSet();
+							
+							var categoryIndex = categoryNames.Count;
+							categoryNames.Add($"ItemCategory/{subCategory.name}");
+				
+							foreach (var objectId in subCategory.ObjectIds)
+								objectIdToCategoryIndex.Add(objectId, categoryIndex);
+						}
+					}
+				}
+			}
+
+			var noCategoryIndex = categoryNames.Count;
+			categoryNames.Add("NoCategory");
+			registry.AddGrouping(new Grouping("ItemBrowser-GroupingNames/Category") {
+				Terms = categoryNames.ToArray(),
+				Function = objectData => objectIdToCategoryIndex.GetValueOrDefault(objectData.objectID, noCategoryIndex),
+				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Creatures | FilterAndSorterScope.Checklist
+			});
+			
+			// cooking
+			registry.AddGrouping(new Grouping("ItemBrowser-GroupingNames/Cooking") {
+				Terms = new[] {
+					"ItemBrowser-GroupNames/Ingredients",
+					"ItemBrowser-GroupNames/CookedFood"
+				},
+				Function = objectData => PugDatabase.HasComponent<CookedFoodCD>(objectData) ? 1 : 0,
+				Scope = FilterAndSorterScope.Cooking
+			});
 		}
 
 		private static bool TryGetScopeForObjectList(HashSet<ObjectDataCD> objects, out FilterAndSorterScope scope) {

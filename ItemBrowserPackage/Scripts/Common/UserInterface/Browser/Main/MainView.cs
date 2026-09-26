@@ -39,6 +39,16 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		protected override void OnShow(bool isFirstTimeShowing) {
 			UpdateAvailableTabs();
 			TrySelectLastSelectedElement();
+
+			//prewarm all tabs
+			foreach (var tab in _allTabs) {
+				if (_selectedTab == tab)
+					continue;
+
+				var tabView = GetTabView(tab);
+				tabView.IsShowing = true;
+				tabView.IsShowing = false;
+			}
 		}
 
 		protected override void LateUpdate() {

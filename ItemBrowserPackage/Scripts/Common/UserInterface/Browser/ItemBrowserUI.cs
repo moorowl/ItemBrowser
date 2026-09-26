@@ -103,6 +103,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			if (isFirstTimeShowing) {
 				mainView.IsShowing = true;
 				mainView.SwapToItemsTab();
+				detailsView.IsShowing = true;
 				detailsView.IsShowing = false;
 			}
 			

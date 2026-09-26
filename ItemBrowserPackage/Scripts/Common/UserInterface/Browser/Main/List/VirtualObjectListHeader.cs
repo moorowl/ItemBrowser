@@ -42,7 +42,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 				_wasSelected = isSelected;
 			}
 
-			var isCollapsed = objectListView.IsIndexInGroupCollapsed(_index);
+			var isCollapsed = objectListView.IsGroupCollapsed(_index);
 			if (force || isCollapsed != _wasCollapsed) {
 				icon.sprite = isCollapsed ? collapsedSprite : uncollapsedSprite;
 				
@@ -65,7 +65,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		public override void OnLeftClicked(bool mod1, bool mod2) {
 			base.OnLeftClicked(mod1, mod2);
 			
-			objectListView.SetIndexInGroupCollapsed(_index, !objectListView.IsIndexInGroupCollapsed(_index));
+			objectListView.SetGroupCollapsed(_index, !objectListView.IsGroupCollapsed(_index));
 			UpdateVisuals(false);
 		}
 	}

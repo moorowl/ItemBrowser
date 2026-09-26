@@ -37,6 +37,13 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		public IEnumerable<DetailsState> History => _previousStateHistory;
 		
 		protected override void OnShow(bool isFirstTimeShowing) {
+			if (isFirstTimeShowing) {
+				entriesSourceView.IsShowing = true;
+				entriesUsageView.IsShowing = true;
+				entriesSourceView.IsShowing = false;
+				entriesUsageView.IsShowing = false;
+			}
+			
 			if (SelectedObject.objectID != ObjectID.None)
 				ApplyState(GetCurrentState());
 		}

@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using ItemBrowser.Common.Api;
 using ItemBrowser.Common.Api.SortingAndFiltering;
 using ItemBrowser.Common.Options;
@@ -14,6 +13,10 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 
 		public override List<(string Group, Filter Filter)> GetFilters() {
 			return ItemBrowserAPI.Registry.ChecklistFilters;
+		}
+
+		public override List<Grouping> GetGroupings() {
+			return ItemBrowserAPI.Registry.ChecklistGroupings;
 		}
 
 		public override HashSet<ObjectDataCD> GetIncludedObjects() {

@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using ItemBrowser.Common.Api;
 using ItemBrowser.Common.Api.SortingAndFiltering;
 using ItemBrowser.Common.Options;
 using ItemBrowser.Common.Options.DiscoveredObjects;
@@ -46,11 +47,11 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		public bool UseReverseSorting { get; set; }
 		public Sorter CurrentSorter => _currentSorterIndex < 0 || _currentSorterIndex >= _sorters.Count ? null : _sorters[_currentSorterIndex];
 
-		private readonly List<Group> _groups = new();
-		private readonly List<GroupResults> _groupResults = new();
-		private int _currentGroupIndex;
-		private readonly Dictionary<int, bool> _currentGroupCollapsed = new();
-		public Group CurrentGroup => _currentGroupIndex < 0 || _currentGroupIndex >= _groups.Count ? null : _groups[_currentGroupIndex];
+		private readonly List<Grouping> _groupings = new();
+		private readonly List<GroupingResults> _groupingResults = new();
+		private int _currentGroupingIndex;
+		private readonly Dictionary<int, bool> _currentGroupingCollapsedStates = new();
+		public Grouping CurrentGrouping => _currentGroupingIndex < 0 || _currentGroupingIndex >= _groupings.Count ? null : _groupings[_currentGroupingIndex];
 		
 		protected override void OnShow(bool isFirstTimeShowing) {
 			base.OnShow(isFirstTimeShowing);
@@ -90,25 +91,14 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 				_sorterResults.Add(SorterResults.Create(sorter, GetIncludedObjects()));
 			
 			// Setup groups
-			_currentGroupIndex = 0;
-			_groups.Clear();
-			_groupResults.Clear();
-			_currentGroupCollapsed.Clear();
+			_currentGroupingIndex = 0;
+			_groupings.Clear();
+			_groupings.AddRange(GetGroupings());
+			_groupingResults.Clear();
+			_currentGroupingCollapsedStates.Clear();
 
-			if (this is CookingListView) {
-				_groups.Add(new Group("Cooking") {
-					Names = new[] {
-						"ItemBrowser-Groups/Ingredients",
-						"ItemBrowser-Groups/CookedFood"
-					},
-					Function = objectData => PugDatabase.HasComponent<CookedFoodCD>(objectData) ? 1 : 0
-				});
-			} else {
-				_groups.Add(new Group("None"));
-			}
-			
-			foreach (var group in _groups)
-				_groupResults.Add(GroupResults.Create(group, GetIncludedObjects()));
+			foreach (var group in _groupings)
+				_groupingResults.Add(GroupingResults.Create(group, GetIncludedObjects()));
 			
 			// Setup filters
 			PrimaryFiltersPanel.Clear();
@@ -214,12 +204,19 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			RequestListRefresh(false);
 		}
 
-		public bool IsIndexInGroupCollapsed(int index) {
-			return _currentGroupCollapsed.GetValueOrDefault(index, false);
+		public bool IsGroupCollapsed(int index) {
+			return _currentGroupingCollapsedStates.GetValueOrDefault(index, false);
 		}
 
-		public void SetIndexInGroupCollapsed(int index, bool isCollapsed) {
-			_currentGroupCollapsed[index] = isCollapsed;
+		public void SetGroupCollapsed(int index, bool isCollapsed) {
+			_currentGroupingCollapsedStates[index] = isCollapsed;
+			RequestListRefresh(true);
+		}
+
+		public void SetAllGroupsCollapsed(bool isCollapsed) {
+			for (var i = 0; i < CurrentGrouping.Terms.Length; i++)
+				_currentGroupingCollapsedStates[i] = isCollapsed;
+
 			RequestListRefresh(true);
 		}
 		
@@ -248,6 +245,25 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		public void CycleSortOrder() {
 			UseReverseSorting = !UseReverseSorting;
 			RequestListRefresh(false);
+		}
+
+		public void NextGrouping() {
+			_currentGroupingIndex++;
+			if (_currentGroupingIndex >= _groupings.Count)
+				_currentGroupingIndex = 0;
+
+			RequestListRefresh(false);
+		}
+		
+		public void PrevGrouping() {
+			var isAnyGroupCollapsed = _groupings.Select((_, i) => IsGroupCollapsed(i)).Any(x => x);
+			SetAllGroupsCollapsed(!isAnyGroupCollapsed);
+			
+			/*_currentGroupingIndex--;
+			if (_currentGroupingIndex < 0)
+				_currentGroupingIndex = _groupings.Count - 1;
+
+			RequestListRefresh(false);*/
 		}
 
 		public void ClearSearch() {
@@ -285,6 +301,15 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 				_requestedListRefresh = false;
 			}
 		}
+
+		private struct ListRefreshParameters {
+			public HashSet<ObjectDataCD> IncludedObjects;
+			
+		}
+
+		private struct ListRefreshResults {
+			
+		}
 		
 		private Task<(bool, List<VirtualObjectList.Entry>)> RunListRefreshTask(bool preserveScrollPosition) {
 			return Task.Run(() => {
@@ -294,15 +319,18 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 				var allObjects = GetIncludedObjects();
 				var results = new List<VirtualObjectList.Entry>();
 
-				foreach (var grouping in GetIncludedObjects().Where(objectData => _isSearchTermEmpty || _searchResults.Matches(objectData)).GroupBy(objectData => _groupResults[_currentGroupIndex].GetGroup(objectData))) {
-					var groupName = _groupResults[_currentGroupIndex].GetGroupName(grouping.Key);
+				foreach (var grouping in GetIncludedObjects().Where(objectData => _isSearchTermEmpty || _searchResults.Matches(objectData)).GroupBy(objectData => _groupingResults[_currentGroupingIndex].GetGroup(objectData)).OrderBy(grouping => grouping.Key)) {
+					var groupName = _groupingResults[_currentGroupingIndex].GetGroupName(grouping.Key);
 					var groupCount = grouping.Count();
 					var headerIndex = -1;
+					
+					if (groupCount == 0)
+						continue;
 
 					if (groupName != null) {
 						headerIndex = results.Count;
 
-						if (IsIndexInGroupCollapsed(grouping.Key)) {
+						if (IsGroupCollapsed(grouping.Key)) {
 							results.Add(VirtualObjectList.Entry.Header(grouping.Key, grouping.Where(MatchesFilters).Count(), groupName));
 							continue;
 						} else {
@@ -360,6 +388,8 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 		
 		public abstract List<Sorter> GetSorters();
+		
+		public abstract List<Grouping> GetGroupings();
 		
 		public abstract List<(string Group, Filter Filter)> GetFilters();
 		
