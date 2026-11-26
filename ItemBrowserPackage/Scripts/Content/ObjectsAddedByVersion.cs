@@ -1593,6 +1593,29 @@ namespace ItemBrowser.Content {
 			ObjectID.ScarabBossChest,
 			ObjectID.EchoMapLegendaryScepter
 		});
+
+		public static readonly ObjectsAddedByVersion Ck131 = new("1.3.1", ObjectID.PetDave, new[] {
+			ObjectID.CobraMerchant,
+			ObjectID.PetMomo,
+			ObjectID.PetMomoEgg,
+			ObjectID.PetMomoEggCracked,
+			ObjectID.PetDave,
+			ObjectID.PetDaveEgg,
+			ObjectID.PetDaveEggCracked,
+			ObjectID.HarpoonGun,
+			ObjectID.HarpoonProjectile,
+			ObjectID.RoastedSharkHead,
+			ObjectID.GreenTea,
+			ObjectID.BanchoHelm,
+			ObjectID.BanchoBreastArmor,
+			ObjectID.BanchoPants,
+			ObjectID.SushiBarTable,
+			ObjectID.SushiBarStool,
+			ObjectID.SushiBarPainting,
+			ObjectID.SushiBarLamp,
+			ObjectID.SushiBarSign,
+			ObjectID.CobraMerchantIdol,
+		});
 		
 		public static readonly ObjectsAddedByVersion[] AllVersions = {
 			Ck044,
@@ -1618,7 +1641,8 @@ namespace ItemBrowser.Content {
 			Ck1129,
 			Ck12,
 			Ck121,
-			Ck13
+			Ck13,
+			Ck131
 		};
 	}
 }
