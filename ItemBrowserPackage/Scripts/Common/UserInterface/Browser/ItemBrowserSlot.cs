@@ -69,7 +69,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			if (boxCollider != null)
 				_height = boxCollider.size.y;
 
-			icon.material = UserInterfaceUtility.GetUISpriteColorReplaceMaterial();
+			icon.sharedMaterial = UserInterfaceUtility.GetSharedUISpriteColorReplaceMaterial();
 			UpdateVisuals();
 		}
 
@@ -167,7 +167,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			var containedObjectData = _icon.ContainedObject.objectData;
 			if (containedObjectData.objectID == ObjectID.None || !InputHelper.IsSpawnItemPressed || !CanCheatInObjects)
 				return;
-			
+
 			var player = Manager.main.player;
 			player.playerCommandSystem.CreateAndDropEntity(containedObjectData.objectID, player.WorldPosition, GetAmountToPickUp(containedObjectData), player.entity, containedObjectData.variation);
 			ItemBrowserSounds.PlayAddObjectToInventory(this);

@@ -18,6 +18,8 @@ namespace ItemBrowser.Utilities {
 		private static readonly MemberInfo RuntimeGradientCacheMember = typeof(UIManager).GetMembersChecked().FirstOrDefault(x => x.GetNameChecked() == "s_runtimeGradientCache");
 		private static readonly int GradientMap = Shader.PropertyToID("_GradientMap");
 		
+        private static Material _sharedUISpriteColorReplaceMaterial;
+        
 		public static string FormatChance(float chance) {
 			return chance switch {
 				< 0.0001f => (chance * 100f).ToString("0.####"),
@@ -56,8 +58,11 @@ namespace ItemBrowser.Utilities {
 			return CalculateHeight(component.gameObject);
 		}
 
-		public static Material GetUISpriteColorReplaceMaterial() {
-			return new Material(Shader.Find("Amplify/UISpriteColorReplace"));
+		public static Material GetSharedUISpriteColorReplaceMaterial() {
+            if (_sharedUISpriteColorReplaceMaterial == null)
+                _sharedUISpriteColorReplaceMaterial = new Material(Shader.Find("Amplify/UISpriteColorReplace"));
+            
+			return _sharedUISpriteColorReplaceMaterial;
 		}
 
 		public static void ApplyObjectIconTransform(SpriteRenderer sr, ObjectInfo objectInfo, float desiredScale) {
