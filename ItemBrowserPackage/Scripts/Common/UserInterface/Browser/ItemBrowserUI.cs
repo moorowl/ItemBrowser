@@ -23,13 +23,15 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		public MainView mainView;
 		public DetailsView detailsView;
 		public Gradient temporarilyDiscoveredGradient;
-		public PugText[] buttonHintLines;
+		public PugText[] buttonHintNameLines;
+		public PugText[] buttonHintGlyphLines;
+		public PugText[] buttonHintAmountLines;
 		public ContextView contextView;
 
 		public ItemBrowserTheme CurrentTheme { get; private set; }
 		private List<ItemBrowserTheme> _allThemes;
 		private readonly List<ThemedRenderer> _themedRenderers = new();
-		private readonly List<string> _activeButtonHints = new();
+		private readonly List<(string GlyphText, string NameText, string AmountText)> _activeButtonHints = new();
 
 		private float _timeToAutoUpdateObjectsToHighlightInInventory;
 		public readonly HashSet<ObjectID> ObjectsToHighlightInInventory = new();
@@ -219,15 +221,26 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 
 		private void UpdateButtonHints() {
-			foreach (var buttonHintLine in buttonHintLines)
-				buttonHintLine.gameObject.SetActive(false);
+			for (var i = 0; i < buttonHintNameLines.Length; i++) {
+				buttonHintNameLines[i].gameObject.SetActive(false);
+				buttonHintGlyphLines[i].gameObject.SetActive(false);
+				buttonHintAmountLines[i].gameObject.SetActive(false);
+			}
 
 			for (var i = 0; i < _activeButtonHints.Count; i++) {
 				if (i >= _activeButtonHints.Count)
 					break;
+
+				var hint = _activeButtonHints[_activeButtonHints.Count - 1 - i];
 				
-				buttonHintLines[i].gameObject.SetActive(true);
-				buttonHintLines[i].Render(_activeButtonHints[_activeButtonHints.Count - 1 - i]);
+				buttonHintNameLines[i].gameObject.SetActive(true);
+				buttonHintNameLines[i].Render(hint.NameText);
+				
+				buttonHintGlyphLines[i].gameObject.SetActive(true);
+				buttonHintGlyphLines[i].Render(hint.GlyphText);
+				
+				buttonHintAmountLines[i].gameObject.SetActive(true);
+				buttonHintAmountLines[i].Render(hint.AmountText);
 			}
 
 			_activeButtonHints.Clear();
