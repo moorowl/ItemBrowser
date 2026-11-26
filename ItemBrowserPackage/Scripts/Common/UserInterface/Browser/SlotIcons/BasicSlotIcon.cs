@@ -13,7 +13,6 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 		public override ContainedObjectsBuffer ContainedObject => new() {
 			objectData = _objectsToDisplay.CurrentObjectData
 		};
-
 		public override (int Min, int Max) Amount { get; } = (1, 1);
 
 		private readonly CyclingObjectData _objectsToDisplay;
@@ -84,54 +83,86 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 			if (nameTermOverride != null)
 				term = nameTermOverride;
 
-			var lines = new List<TextAndFormatFields> {
-				new() {
-					text = $"Items/{term}Desc"
-				}
-			};
+			var lines = new List<TextAndFormatFields>();
+			var showTechnicalInfo = InputHelper.IsShowTechnicalInfoHeld;
 
-			if (InputHelper.IsShowTechnicalInfoHeld) {
+			if (!showTechnicalInfo) {
 				lines.Add(new TextAndFormatFields {
-					text = $"{(int)objectData.objectID}:{objectData.variation}",
-					dontLocalize = true
+					text = $"Items/{term}Desc"
+				});
+			}
+
+			if (showTechnicalInfo) {
+				// object id
+				lines.Add(new TextAndFormatFields {
+					text = "ItemBrowser-TechnicalInfo/ObjectIdAndVariation",
+					color = UserInterfaceUtility.DescriptionColor
 				});
 				lines.Add(new TextAndFormatFields {
-					text = ObjectUtility.GetInternalName(objectData.objectID),
+					text = $"- {(int)objectData.objectID}:{objectData.variation}",
 					dontLocalize = true
 				});
+				
+				// internal name
+				lines.Add(new TextAndFormatFields {
+					text = "ItemBrowser-TechnicalInfo/InternalName",
+					color = UserInterfaceUtility.DescriptionColor
+				});
+				lines.Add(new TextAndFormatFields {
+					text = $"- {ObjectUtility.GetInternalName(objectData.objectID)}",
+					dontLocalize = true
+				});
+				
+				// tile
 				if (PugDatabase.TryGetComponent<TileCD>(objectData, out var tileCD)) {
-					var isBlock = TileUtility.IsBlock(tileCD.tileType, (Tileset)tileCD.tileset);
 					lines.Add(new TextAndFormatFields {
-						text = isBlock ? $"{(Tileset)tileCD.tileset} ({TileType.wall} / {TileType.ground})" : $"{(Tileset)tileCD.tileset} ({tileCD.tileType})",
+						text = "ItemBrowser-TechnicalInfo/TilesetAndTileType",
+						color = UserInterfaceUtility.DescriptionColor
+					});
+					
+					var isBlock = tileCD.tileType == TileType.wall && TileUtility.IsBlock(tileCD.tileType, (Tileset) tileCD.tileset);
+					lines.Add(new TextAndFormatFields {
+						text = isBlock ? $"- {(Tileset)tileCD.tileset} ({TileType.wall} / {TileType.ground})" : $"- {(Tileset)tileCD.tileset} ({tileCD.tileType})",
 						dontLocalize = true
 					});
 				}
 
 				var objectInfo = PugDatabase.GetObjectInfo(objectData.objectID, objectData.variation);
+				
+				// authoring
 				var authoringPrefab = objectInfo.prefabInfo.GetAuthoring();
 				if (authoringPrefab != null) {
 					lines.Add(new TextAndFormatFields {
-						text = $"{authoringPrefab.name}",
+						text = "ItemBrowser-TechnicalInfo/AuthoringPrefab",
+						color = UserInterfaceUtility.DescriptionColor
+					});
+					lines.Add(new TextAndFormatFields {
+						text = $"- {authoringPrefab.name}",
 						dontLocalize = true
 					});
 				}
 				if (objectInfo.prefabInfo.authoringRef.hasAddress) {
 					lines.Add(new TextAndFormatFields {
-						text = $"({objectInfo.prefabInfo.authoringRef.address.ToString()})",
+						text = $"- {objectInfo.prefabInfo.authoringRef.address.ToString()}",
 						dontLocalize = true
 					});
 				}
 
+				// graphical
 				var graphicalPrefab = objectInfo.prefabInfo.GetGraphical();
 				if (graphicalPrefab != null) {
 					lines.Add(new TextAndFormatFields {
-						text = $"{graphicalPrefab.name}",
+						text = "ItemBrowser-TechnicalInfo/GraphicalPrefab",
+						color = UserInterfaceUtility.DescriptionColor
+					});
+					lines.Add(new TextAndFormatFields {
+						text = $"- {graphicalPrefab.name}",
 						dontLocalize = true
 					});
 				}
 				if (objectInfo.prefabInfo.graphicalRef.hasAddress) {
 					lines.Add(new TextAndFormatFields {
-						text = $"({objectInfo.prefabInfo.graphicalRef.address.ToString()})",
+						text = $"- {objectInfo.prefabInfo.graphicalRef.address.ToString()}",
 						dontLocalize = true
 					});
 				}
@@ -146,7 +177,7 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 				});
 			}
 
-			if (ItemBrowserAPI.IsItemIndexed(objectData)) {
+			if (ItemBrowserAPI.IsItemIndexed(objectData) && !showTechnicalInfo) {
 				ObjectUtility.GetTotalAmountInInventoryAndNearbyChests(Manager.main.player, objectData, out var inInventory, out var inNearbyChests);
 
 				if (inInventory > 0 || inNearbyChests > 0) {
@@ -165,9 +196,9 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 		}
 
 		public override List<TextAndFormatFields> GetHoverStats(SlotUIBase slot, bool previewReinforced) {
-			if (!HasBeenDiscovered(slot, out _))
+			if (!HasBeenDiscovered(slot, out _) || InputHelper.IsShowTechnicalInfoHeld)
 				return base.GetHoverStats(slot, previewReinforced);
-			
+
 			var lines = slot.GetHoverStats(ContainedObject, previewReinforced, false);
 
 			var displayNameNote = ObjectUtility.GetUnlocalizedDisplayNameNote(_objectsToDisplay.CurrentObjectData);

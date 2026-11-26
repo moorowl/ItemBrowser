@@ -326,6 +326,9 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 
 		protected override ContainedObjectsBuffer GetSlotObject() {
+			if (IsSelected && InputHelper.IsShowTechnicalInfoHeld)
+				return default;
+			
 			return HasBeenDiscovered ? _icon.ContainedObject : default;
 		}
 		
