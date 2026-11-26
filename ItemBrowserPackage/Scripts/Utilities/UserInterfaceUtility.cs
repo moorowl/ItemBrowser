@@ -81,14 +81,14 @@ namespace ItemBrowser.Utilities {
 		public static void ApplyPetGradientMapBasedOnVariation(ContainedObjectsBuffer containedObject, SpriteRenderer sr) {
 			if (!PugDatabase.HasComponent<PetCD>(containedObject.objectID))
 				return;
-			
-			var petSkinInfo = Manager.ui.petInfosTable.GetPetSkinInfo(containedObject.objectID);
-			var skinToUse = containedObject.variation;
 
-			if (petSkinInfo == null || skinToUse < 0 || skinToUse >= petSkinInfo.skins.Count)
+			var skinToUse = containedObject.variationUpdateCount;
+
+			var petSkinPoolBuffer = PugDatabase.GetBuffer<PetSkinPoolBuffer>(containedObject.objectID);
+			if (skinToUse < 0 || skinToUse >= petSkinPoolBuffer.Length)
 				return;
 
-			var primaryGradientMap = petSkinInfo.skins[skinToUse].primaryGradientMap;
+			var primaryGradientMap = new DataBlockRef<GradientMapDataBlock>(petSkinPoolBuffer[skinToUse].skinID).Get();
 			var runtimeGradientCache = (Dictionary<GradientMapDataBlock, Texture2D>) API.Reflection.GetValue(RuntimeGradientCacheMember, Manager.ui);
 
 			if (primaryGradientMap == null || !primaryGradientMap.hasData)

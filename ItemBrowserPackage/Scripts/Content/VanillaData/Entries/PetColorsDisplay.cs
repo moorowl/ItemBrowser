@@ -12,7 +12,7 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 		protected override void OnRender(PetColors entry) {
 			petSlot.Icon = new BasicSlotIcon(new ObjectDataCD {
 				objectID = entry.Pet,
-				variation = entry.PaletteIndex
+				variationUpdateCount = entry.PaletteIndex
 			});
 
 			var text = string.Format(API.Localization.GetLocalizedTerm(colorTerm) ?? colorTerm, entry.PaletteIndex + 1, entry.PaletteName);

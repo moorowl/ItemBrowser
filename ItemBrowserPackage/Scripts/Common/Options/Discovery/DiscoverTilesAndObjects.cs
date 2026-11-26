@@ -106,11 +106,12 @@ namespace ItemBrowser.Common.Options.Discovery {
 		private static ObjectDataCD GetObjectDataToUse(ContainedObjectsBuffer containedObject) {
 			var objectData = containedObject.objectData;
 
-			if (InventoryHandler.TryGetExtraInventoryData<PetSkinCD>(containedObject, out var data))
-				objectData.variation = data.skinIndex;
+			/*if (InventoryHandler.TryGetExtraInventoryData<PetSkinCD>(containedObject, out var data))
+				objectData.variation = data.currentSkin;
 			else
-				objectData.variation = ObjectUtility.GetPrimaryVariation(objectData);
+				objectData.variation = ObjectUtility.GetPrimaryVariation(objectData);*/
 			
+			objectData.variation = ObjectUtility.GetPrimaryVariation(objectData);
 			return objectData;
 		}
 	}

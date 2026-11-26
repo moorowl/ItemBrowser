@@ -23,31 +23,29 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 		}
 
 		protected override void OnRender(PetTalents entry) {
-			if (!PugDatabase.TryGetComponent<PetCD>(entry.Pet, out var petCD))
+			if (!PugDatabase.TryGetComponent<PetCD>(entry.Pet, out var petCD) || !ScriptableData.TryGetDataBlock<PetTalentDataBlock>(entry.Talent, out var talentDataBlock))
 				return;
 
-			var talentInfo = Manager.ui.petInfosTable.GetTalent(entry.Talent);
-
-			var displayNameTerm = $"PetTalents/{entry.Talent}{petCD.petType}";
+			var displayNameTerm = $"PetTalents/{talentDataBlock.name}{petCD.petType}";
 			talentNameText.Render(displayNameTerm);
 			talentButton.Title = new TextAndFormatFields {
 				text = displayNameTerm
 			};
-			talentButton.Description = GetTalentEffects(entry.Pet, petCD.buffsOwner, talentInfo);
+			talentButton.Description = GetTalentEffects(entry.Pet, petCD.buffsOwner, talentDataBlock);
 			talentIcon.sprite = petCD.petType switch {
-				PetType.Melee => talentInfo.meleeIcon,
-				PetType.Range => talentInfo.rangeIcon,
-				_ => talentInfo.buffIcon
+				PetType.Melee => talentDataBlock.meleeIcon,
+				PetType.Range => talentDataBlock.rangeIcon,
+				_ => talentDataBlock.buffIcon
 			};
 		}
 
 		protected override void OnRenderDescription(PetTalents entry, EntryDescriptionButton description) { }
 		
-		private static List<TextAndFormatFields> GetTalentEffects(ObjectID pet, bool buffsOwner, PetInfosTable.PetTalentInfo talentInfo) {
+		private static List<TextAndFormatFields> GetTalentEffects(ObjectID pet, bool buffsOwner, PetTalentDataBlock talentDataBlock) {
 			var lines = new List<TextAndFormatFields>();
 
 			var valueMultiplier = 1f;
-			foreach (var multiplierOverride in talentInfo.multiplierOverrides) {
+			foreach (var multiplierOverride in talentDataBlock.multiplierOverrides) {
 				if (multiplierOverride.petId != pet)
 					continue;
 
@@ -55,9 +53,9 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 				break;
 			}
 			
-			var valueBase = buffsOwner ? talentInfo.buffValue : talentInfo.value;
+			var valueBase = buffsOwner ? talentDataBlock.buffValue : talentDataBlock.value;
 			var text = ConditionUI.GetConditionTextAndFormatFields(default, new ConditionData {
-				conditionID = talentInfo.conditionID,
+				conditionID = talentDataBlock.conditionID,
 				value = (int) math.round(valueBase * valueMultiplier)
 			}, false, false, false, buffsOwner);
 			text.color = UserInterfaceUtility.DescriptionColor;

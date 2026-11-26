@@ -48,23 +48,28 @@ namespace ItemBrowser.Content.VanillaData {
 		public override void OnLateRegister(ItemBrowserRegistry registry) {
 			foreach (var objectData in ObjectUtility.GetAllObjects()) {
 				if (IsChecklistObject(objectData)) {
-					var variationsToAdd = new List<int>();
-
-					if (PugDatabase.TryGetComponent<PetCD>(objectData, out var petCD) && petCD.maxSkins >= 1) {
-						for (var i = 0; i < petCD.maxSkins; i++)
-							variationsToAdd.Add(i);
+					if (PugDatabase.HasComponent<PetSkinPoolBuffer>(objectData)) {
+						var petSkinPoolBuffer = PugDatabase.GetBuffer<PetSkinPoolBuffer>(objectData);
+						if (petSkinPoolBuffer.Length >= 1) {
+							for (var i = 0; i < petSkinPoolBuffer.Length; i++) {
+								registry.AddToChecklist(new ObjectDataCD {
+									objectID = objectData.objectID,
+									variationUpdateCount = i
+								});
+							}
+						}
 					} else if (PugDatabase.HasComponent<CattleCD>(objectData)) {
 						// TODO This assumes all cattle will have 5 variations, maybe change to support mods that add a different amount (or no variations?)
-						for (var i = 0; i < CattleVariationCount; i++)
-							variationsToAdd.Add(i);
+						for (var i = 0; i < CattleVariationCount; i++) {
+							registry.AddToChecklist(new ObjectDataCD {
+								objectID = objectData.objectID,
+								variation = i
+							});
+						}
 					} else {
-						variationsToAdd.Add(objectData.variation);
-					}
-
-					foreach (var variation in variationsToAdd) {
 						registry.AddToChecklist(new ObjectDataCD {
 							objectID = objectData.objectID,
-							variation = variation
+							variation = objectData.variation
 						});
 					}
 				}

@@ -7,7 +7,7 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 		public override ObjectEntryCategory Category => new("ItemBrowser-ObjectEntryNames/PetTalents", ObjectID.PetCandyRare, VanillaPriorities.PetTalents);
 		
 		public ObjectID Pet { get; set; }
-		public PetTalent Talent { get; set; }
+		public DataBlockAddress Talent { get; set; }
 
 		public class Provider : ObjectEntryProvider {
 			public override void Register(ObjectEntryRegistry registry, List<(ObjectData ObjectData, GameObject Authoring)> allObjects) {

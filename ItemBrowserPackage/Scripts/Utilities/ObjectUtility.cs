@@ -263,11 +263,11 @@ namespace ItemBrowser.Utilities {
 				
 				// Pet talents
 				if (PugDatabase.HasComponent<PetTalentPoolBuffer>(objectData)) {
-					var petInfosTable = Manager.ui.petInfosTable;
-
 					foreach (var petTalent in PugDatabase.GetBuffer<PetTalentPoolBuffer>(objectData)) {
-						var petTalentInfo = petInfosTable.petTalents.FirstOrDefault(petTalentInfo => petTalentInfo.petTalentID == petTalent.petTalentID);
-						associatedConditions.Add((petTalentInfo.conditionID, petTalentInfo.value));
+						if (!ScriptableData.TryGetDataBlock<PetTalentDataBlock>(petTalent.petTalentID, out var talentDataBlock))
+							continue;
+
+						associatedConditions.Add((talentDataBlock.conditionID, talentDataBlock.value));
 					}
 				}
 

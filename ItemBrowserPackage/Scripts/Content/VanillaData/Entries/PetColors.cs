@@ -14,19 +14,24 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 		
 		public class Provider : ObjectEntryProvider {
 			public override void Register(ObjectEntryRegistry registry, List<(ObjectData ObjectData, GameObject Authoring)> allObjects) {
-				foreach (var (objectData, _) in allObjects) {
-					if (!PugDatabase.TryGetComponent<PetCD>(objectData, out var petCD) || petCD.maxSkins < 2)
+				foreach (var (objectData, authoring) in allObjects) {
+					if (!PugDatabase.HasComponent<PetSkinPoolBuffer>(objectData))
+						continue;
+					
+					var petSkinPoolBuffer = PugDatabase.GetBuffer<PetSkinPoolBuffer>(objectData);
+					if (petSkinPoolBuffer.Length < 2)
 						continue;
 
-					var petSkins = Manager.ui.petInfosTable.GetPetSkinInfo(objectData.objectID);
-					if (petSkins == null)
-						continue;
-
-					for (var i = 0; i < petCD.maxSkins; i++) {
+					for (var i = 0; i < petSkinPoolBuffer.Length; i++) {
+						var petSkin = petSkinPoolBuffer[i];
+						
+						if (!ScriptableData.TryGetDataBlock<GradientMapDataBlock>(petSkin.skinID, out var gradientMapDataBlock))
+							continue;
+						
 						var entry = new PetColors {
 							Pet = objectData.objectID,
 							PaletteIndex = i,
-							PaletteName = FormatPaletteName(petSkins.skins[i].gradientMapRef.Get()?.name)
+							PaletteName = FormatPaletteName(gradientMapDataBlock.name)
 						};
 						registry.Register(ObjectEntryType.Usage, objectData, entry);
 					}
