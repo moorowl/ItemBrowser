@@ -29,7 +29,7 @@ namespace ItemBrowser.Utilities.DataStructures {
 		}
 			
 		public void Update(SlotUIBase slot) {
-			if (_objectsToDisplay.Count < 1)
+			if (_objectsToDisplay.Count <= 1)
 				return;
 				
 			if (_lastCycledTime == 0f)
