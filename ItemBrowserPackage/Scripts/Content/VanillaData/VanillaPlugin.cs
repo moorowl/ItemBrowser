@@ -594,9 +594,24 @@ namespace ItemBrowser.Content.VanillaData {
 				FunctionIsDynamic = true,
 				Scope = FilterAndSorterScope.Cooking
 			});
+			registry.AddFilter(utilityGroup, new Filter($"{utilityGroup}_InInventory") {
+				IconFromObject = ObjectID.InventoryChest,
+				Function = objectData => {
+					MaterialInfoUtility.GetTotalAmountInInventoryAndNearbyChests(Manager.main.player, objectData, out var amountInInventory, out var amountInChests);
+					return amountInInventory > 0 || amountInChests > 0;
+				},
+				FunctionIsDynamic = true,
+				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Checklist | FilterAndSorterScope.Cooking
+			});
 			registry.AddFilter(utilityGroup, new Filter($"{utilityGroup}_Discovered") {
 				IconFromObject = ObjectID.CartographyTable,
 				Function = DiscoveredTracker.HasBeenDiscovered,
+				FunctionIsDynamic = true,
+				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Checklist | FilterAndSorterScope.Cooking
+			});
+			registry.AddFilter(utilityGroup, new Filter($"{utilityGroup}_Favorited") {
+				IconFromObject = ObjectID.KingSlimeCrown,
+				Function = objectData => OptionsManager.Instance.HasTag(objectData, ObjectTagType.Favorited),
 				FunctionIsDynamic = true,
 				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Checklist | FilterAndSorterScope.Cooking
 			});
