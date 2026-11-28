@@ -641,7 +641,6 @@ namespace ItemBrowser.Content.VanillaData {
 			registry.AddFilter(utilityGroup, new Filter($"{utilityGroup}_NoSources") {
 				IconFromObject = ObjectID.JingleJamCookie,
 				Function = objectData => !ItemBrowserAPI.ObjectEntryRegistry.GetAllEntries(ObjectEntryType.Source, objectData).Any(),
-				DefaultState = () => ItemBrowserSlot.CanCheatInObjects ? FilterState.None : FilterState.Exclude,
 				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Creatures
 			});
 			registry.AddFilter(utilityGroup, new Filter($"{utilityGroup}_NoSources") {
@@ -660,7 +659,6 @@ namespace ItemBrowser.Content.VanillaData {
 
 					return !ItemBrowserAPI.ObjectEntryRegistry.GetAllEntries(ObjectEntryType.Source, objectData).Any();
 				},
-				DefaultState = () => ItemBrowserSlot.CanCheatInObjects ? FilterState.None : FilterState.Exclude,
 				Scope = FilterAndSorterScope.Cooking
 			});
 		}
