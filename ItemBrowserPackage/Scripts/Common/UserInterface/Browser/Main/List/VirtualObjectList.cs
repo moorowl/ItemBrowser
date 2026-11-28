@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using ItemBrowser.Common.Options;
 using ItemBrowser.Utilities;
 using ItemBrowser.Utilities.DataStructures;
@@ -14,27 +13,25 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		public Vector2Int size = Vector2Int.one;
 		public SlotUIBase listLayoutItemPrefab;
 		public SlotUIBase gridLayoutItemPrefab;
-		public VirtualObjectListHeader headerPrefab;
 		public float spread;
 		public GameObject itemSlotsRoot;
 		public bool keepSlotsEnabledAfterInit;
 		public bool autoPositionSlots = true;
 
 		private Dictionary<VirtualObjectListLayout, List<SlotUIBase>> _listSlots;
-		private List<VirtualObjectListHeader> _listHeaders;
 		private float _currentScroll;
 		private int _prevStartIndex;
 		private int _prevSelectedSlot;
-		private Dictionary<VirtualObjectListLayout, List<Entry>> _listEntries = new();
+		private readonly List<Entry> _listEntries = new();
 		private readonly Dictionary<int, int> _slotToEntryIndex = new();
 		private VirtualObjectListLayout _layout;
+		private int _filteredOutCount;
 
 		public override bool isShowing => gameObject.activeInHierarchy;
 		public override UIScrollWindow uiScrollWindow => GetComponent<UIScrollWindow>();
 
 		private void Awake() {
 			TryInstantiateListSlots();
-			TryInstantiateListHeaders();
 			SetLayout(OptionsManager.Instance.ListLayout);
 		}
 
@@ -55,13 +52,11 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			
 			itemSlotsRoot.SetActive(keepSlotsEnabledAfterInit);
 			_listSlots = new Dictionary<VirtualObjectListLayout, List<SlotUIBase>>();
-			_listEntries = new Dictionary<VirtualObjectListLayout, List<Entry>>();
 
 			foreach (VirtualObjectListLayout layout in Enum.GetValues(typeof(VirtualObjectListLayout))) {
 				_listSlots[layout] = new List<SlotUIBase>();
-				_listEntries[layout] = new List<Entry>();
-				
-				GetLayoutInfo(layout, out var rows, out var columns, out _, out var prefab, out _);
+
+				GetLayoutInfo(layout, out var rows, out var columns, out _, out var prefab);
 				
 				var slotIndex = 0;
 				for (var y = 0; y < rows; y++) {
@@ -80,53 +75,17 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			}
 		}
 		
-		private void TryInstantiateListHeaders() {
-			if (_listHeaders != null)
-				return;
-
-			_listHeaders = new List<VirtualObjectListHeader>();
-			GetLayoutInfo(VirtualObjectListLayout.Grid, out var rows, out var columns, out _, out _, out _);
-
-			for (var y = 0; y < rows; y++) {
-				for (var x = 0; x < columns; x++) {
-					var listItem = Instantiate(headerPrefab, itemSlotsRoot.transform);
-					listItem.gameObject.SetActive(false);
-
-					_listHeaders.Add(listItem);
-				}
-			}
-		}
-
-		public void SetEntries(List<Entry> entries, int filteredOutCount, bool preserveScrollPosition) {
+		public void SetEntries(List<ObjectDataCD> objects, int filteredOutCount, bool preserveScrollPosition) {
 			_prevStartIndex = 0;
 
 			var previousScrollPosition = uiScrollWindow.GetScrollPosition();
 			
-			GetLayoutInfo(VirtualObjectListLayout.Grid, out _, out var gridColumns, out _, out _, out var gridEntries);
-			gridEntries.Clear();
-			foreach (var entry in entries) {
-				if (entry.Type == EntryType.Header) {
-					var remainingOnRow = gridEntries.Count % gridColumns == 0 ? 0 : gridColumns - gridEntries.Count % gridColumns;
-					for (var i = 0; i < remainingOnRow; i++)
-						gridEntries.Add(Entry.Empty());
-				}
-				
-				gridEntries.Add(entry);
+			_listEntries.Clear();
+			foreach (var objectData in objects)
+				_listEntries.Add(Entry.Object(objectData));
 
-				if (entry.Type == EntryType.Header) {
-					for (var i = 1; i < gridColumns; i++)
-						gridEntries.Add(Entry.Empty());
-				}
-			}
-			
-			GetLayoutInfo(VirtualObjectListLayout.List, out _, out _, out _, out _, out var listEntries);
-			listEntries.Clear();
-			listEntries.AddRange(entries);
-			
-			/*if (filteredOutCount > 0) {
-				gridEntries.Add(Entry.ExtraAmount(filteredOutCount));
-				listEntries.Add(Entry.ExtraAmount(filteredOutCount));
-			}*/
+			if (filteredOutCount > 0)
+				_listEntries.Add(Entry.ExtraAmount(filteredOutCount));
 
 			UpdateList();
 			
@@ -137,8 +96,8 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 
 		public void SetLayout(VirtualObjectListLayout layout) {
-			GetLayoutInfo(_layout, out _, out _, out var previousListItems, out _, out _);
-			GetLayoutInfo(layout, out _, out _, out var currentListItems, out _, out _);
+			GetLayoutInfo(_layout, out _, out _, out var previousListItems, out _);
+			GetLayoutInfo(layout, out _, out _, out var currentListItems, out _);
 			
 			_layout = layout;
 			_prevStartIndex = 0;
@@ -154,12 +113,12 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 
 		public void TrySelectListItem(int slotIndex) {
-			GetLayoutInfo(_layout, out _, out _, out _, out _, out var entries);
+			GetLayoutInfo(_layout, out _, out _, out _, out _);
 			
-			if (entries.Count == 0 || UserInterfaceUtility.IsUsingMouseAndKeyboard)
+			if (_listEntries.Count == 0 || UserInterfaceUtility.IsUsingMouseAndKeyboard)
 				return;
 
-			GetLayoutInfo(_layout, out _, out _, out var listItems, out _, out _);
+			GetLayoutInfo(_layout, out _, out _, out var listItems, out _);
 			
 			foreach (var listItem in listItems) {
 				if (listItem.visibleSlotIndex == slotIndex)
@@ -183,9 +142,9 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			if (indexOfElement == -1)
 				return false;
 			
-			GetLayoutInfo(_layout, out _, out var columns, out _, out _, out var entries);
+			GetLayoutInfo(_layout, out _, out var columns, out _, out _);
 
-			return indexOfElement >= entries.Count - entries.Count % columns;
+			return indexOfElement >= _listEntries.Count - _listEntries.Count % columns;
 		}
 
 		public bool IsTopElementSelected() {
@@ -196,13 +155,13 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			if (indexOfElement == -1)
 				return false;
 			
-			GetLayoutInfo(_layout, out _, out var columns, out _, out _, out _);
+			GetLayoutInfo(_layout, out _, out var columns, out _, out _);
 
 			return indexOfElement < columns;
 		}
 
 		private int GetIndexOfElement(UIelement element) {
-			GetLayoutInfo(_layout, out _, out _, out var listItems, out _, out _);
+			GetLayoutInfo(_layout, out _, out _, out var listItems, out _);
 			
 			for (var i = 0; i < listItems.Count && listItems[i].gameObject.activeSelf; i++) {
 				if (listItems[i] == element)
@@ -213,10 +172,10 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 
 		public float GetCurrentWindowHeight() {
-			GetLayoutInfo(_layout, out _, out var columns, out var listItems, out _, out var entries);
+			GetLayoutInfo(_layout, out _, out var columns, out var listItems, out _);
 			
 			if (listItems.Count > columns) {
-				var totalRows = math.ceil((float) entries.Count / columns);
+				var totalRows = math.ceil((float) _listEntries.Count / columns);
 				return spread * totalRows - 1f / 16f;
 			}
 
@@ -224,7 +183,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 
 		public void UpdateList() {
-			GetLayoutInfo(_layout, out var rows, out var columns, out var listSlots, out _, out var entries);
+			GetLayoutInfo(_layout, out var rows, out var columns, out var listSlots, out _);
 			
 			var baseOffset = math.max(0, ((int) math.floor(_currentScroll / spread) - 1) * columns);
 			var num2 = math.max(0, ((int) math.floor(_currentScroll / spread) + rows) * columns);
@@ -240,30 +199,21 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 
 			for (var i = 0; i < listSlots.Count; i++) {
 				var entryToShowIndex = baseOffset + i;
-				if (entryToShowIndex >= num2 || entryToShowIndex >= entries.Count) {
+				if (entryToShowIndex >= num2 || entryToShowIndex >= _listEntries.Count) {
 					listSlots[i].gameObject.SetActive(false);
-					_listHeaders[i].gameObject.SetActive(false);
 					continue;
 				}
 				
-				var entry = entries[entryToShowIndex];
+				var entry = _listEntries[entryToShowIndex];
 
 				if (i >= listSlots.Count || i >= num2)
 					continue;
 
-				var listHeader = _listHeaders[i];
 				var listSlot = listSlots[i];
+				listSlot.gameObject.SetActive(true);
 
 				switch (entry.Type) {
-					case EntryType.Empty:
-						listHeader.gameObject.SetActive(false);
-						listSlot.gameObject.SetActive(false);
-						
-						break;
 					case EntryType.Object:
-						listHeader.gameObject.SetActive(false);
-						listSlot.gameObject.SetActive(true);
-						
 						var objectSlot = (VirtualObjectListSlot) listSlot;
 						objectSlot.visibleSlotIndex = i;
 						objectSlot.SetObject(entry.ObjectData);
@@ -279,7 +229,6 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 
 						break;
 					case EntryType.ExtraAmount:
-						listHeader.gameObject.SetActive(false);
 						listSlot.gameObject.SetActive(true);
 						
 						var extraAmountSlot = (VirtualObjectListSlot) listSlot;
@@ -295,19 +244,6 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 						);
 						extraAmountSlot.OnDeselectSlot();
 						
-						break;
-					case EntryType.Header:
-						listHeader.gameObject.SetActive(true);
-						listSlot.gameObject.SetActive(false);
-						
-						var header = _listHeaders[i];
-						header.SetGroup(entry.Index, entry.Name, entry.Amount);
-						header.transform.localPosition = new Vector3(
-							0f,
-							num4 - (i / columns) * spread - num3,
-							0f
-						);
-
 						break;
 				}
 
@@ -333,21 +269,19 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			return (0f - (size - 1) / 2f) * spread;
 		}
 
-		private void GetLayoutInfo(VirtualObjectListLayout layout, out int rows, out int columns, out List<SlotUIBase> listItems, out SlotUIBase prefab, out List<Entry> entries) {
+		private void GetLayoutInfo(VirtualObjectListLayout layout, out int rows, out int columns, out List<SlotUIBase> listItems, out SlotUIBase prefab) {
 			switch (layout) {
 				case VirtualObjectListLayout.Grid:
 					rows = size.y;
 					columns = size.x;
 					prefab = gridLayoutItemPrefab;
 					listItems = _listSlots.GetValueOrDefault(VirtualObjectListLayout.Grid);
-					entries = _listEntries[VirtualObjectListLayout.Grid];
 					break;
 				case VirtualObjectListLayout.List:
 					rows = size.y;
 					columns = 1;
 					prefab = listLayoutItemPrefab;
 					listItems = _listSlots.GetValueOrDefault(VirtualObjectListLayout.List);
-					entries = _listEntries[VirtualObjectListLayout.List];
 					break;
 				default:
 					throw new ArgumentOutOfRangeException(nameof(layout), layout, null);
@@ -356,40 +290,26 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 
 		public readonly struct Entry {
 			public readonly EntryType Type;
-			public readonly int Index;
-			public readonly string Name;
 			public readonly int Amount;
 			public readonly ObjectDataCD ObjectData;
 
-			public Entry(EntryType type, int index, string name, int amount, ObjectDataCD objectData) {
+			private Entry(EntryType type, int amount, ObjectDataCD objectData) {
 				Type = type;
-				Index = index;
-				Name = name;
 				Amount = amount;
 				ObjectData = objectData;
 			}
-
-			public static Entry Empty() {
-				return new Entry(EntryType.Empty, -1, null, 0, default);
-			}
 			
 			public static Entry Object(ObjectDataCD objectData) {
-				return new Entry(EntryType.Object, -1, null, 0, objectData);
+				return new Entry(EntryType.Object, 0, objectData);
 			}
-			
-			public static Entry Header(int index, int amount, string name) {
-				return new Entry(EntryType.Header, index, name, amount, default);
-			}
-			
+
 			public static Entry ExtraAmount(int amount) {
-				return new Entry(EntryType.ExtraAmount, -1, null, amount, default);
+				return new Entry(EntryType.ExtraAmount, amount, default);
 			}
 		}
 
 		public enum EntryType {
-			Empty,
 			Object,
-			Header,
 			ExtraAmount
 		}
 	}

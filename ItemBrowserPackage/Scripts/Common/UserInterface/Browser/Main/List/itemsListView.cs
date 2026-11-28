@@ -12,8 +12,8 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			return ItemBrowserAPI.Registry.ItemFilters;
 		}
 		
-		public override List<Grouping> GetGroupings() {
-			return ItemBrowserAPI.Registry.ItemGroupings;
+		public override List<CategoryFilter> GetCategoryFilters() {
+			return ItemBrowserAPI.Registry.ItemCategoryFilters;
 		}
 
 		public override HashSet<ObjectDataCD> GetIncludedObjects() {

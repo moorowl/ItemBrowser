@@ -25,10 +25,10 @@ namespace ItemBrowser.Common.Api {
 		internal readonly List<Sorter> ChecklistSorters = new();
 		internal readonly List<Sorter> CookingSorters = new();
 		
-		internal readonly List<Grouping> ItemGroupings = new();
-		internal readonly List<Grouping> CreatureGroupings = new();
-		internal readonly List<Grouping> ChecklistGroupings = new();
-		internal readonly List<Grouping> CookingGroupings = new();
+		internal readonly List<CategoryFilter> ItemCategoryFilters = new();
+		internal readonly List<CategoryFilter> CreatureCategoryFilters = new();
+		internal readonly List<CategoryFilter> ChecklistCategoryFilters = new();
+		internal readonly List<CategoryFilter> CookingCategoryFilters = new();
 
 		internal readonly List<ObjectEntryProvider> EntryProviders = new();
 		internal readonly Dictionary<Type, ObjectEntryDisplayBase> EntryToDisplayComponent = new();
@@ -133,18 +133,18 @@ namespace ItemBrowser.Common.Api {
 				CookingSorters.Add(sorter);
 		}
 		
-		public void AddGrouping(Grouping grouping) {
+		public void AddCategoryFilter(CategoryFilter grouping) {
 			if (grouping.Scope.HasFlag(FilterAndSorterScope.Items))
-				ItemGroupings.Add(grouping);
+				ItemCategoryFilters.Add(grouping);
 			
 			if (grouping.Scope.HasFlag(FilterAndSorterScope.Creatures))
-				CreatureGroupings.Add(grouping);
+				CreatureCategoryFilters.Add(grouping);
 			
 			if (grouping.Scope.HasFlag(FilterAndSorterScope.Checklist))
-				ChecklistGroupings.Add(grouping);
+				ChecklistCategoryFilters.Add(grouping);
 			
 			if (grouping.Scope.HasFlag(FilterAndSorterScope.Cooking))
-				CookingGroupings.Add(grouping);
+				CookingCategoryFilters.Add(grouping);
 		}
 		
 		public void AddPooledElement(PooledElement element) {

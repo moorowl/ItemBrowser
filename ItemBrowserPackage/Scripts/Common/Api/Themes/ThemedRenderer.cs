@@ -7,8 +7,16 @@ namespace ItemBrowser.Common.Api.Themes {
 		public static event Action<ThemedRenderer> OnEnabled;
 		public static event Action<ThemedRenderer> OnDisabled;
 
-		private DataBlockAddress _lastTheme;
+		public DataBlockRef<ItemBrowserThemeDataBlock> forcedTheme;
 		
+		private DataBlockAddress _lastTheme;
+		private ItemBrowserTheme _forcedTheme;
+
+		private void Awake() {
+			if (forcedTheme.hasAddress)
+				_forcedTheme = ItemBrowserTheme.FromDataBlock(forcedTheme.Get());
+		}
+
 		private void OnEnable() {
 			OnEnabled?.Invoke(this);
 		}
@@ -18,6 +26,15 @@ namespace ItemBrowser.Common.Api.Themes {
 		}
 		
 		public void Apply(DataBlockAddress theme, IReadOnlyList<ItemBrowserThemeSpriteReplacementDataBlock> sprites, IReadOnlyList<ItemBrowserThemeColorReplacementDataBlock> colors) {
+			if (_forcedTheme != null) {
+				OnClear();
+				OnApply(_forcedTheme.SpriteReplacements, _forcedTheme.ColorReplacements);
+
+				_lastTheme = _forcedTheme.Address;
+				
+				return;
+			}
+			
 			if (_lastTheme == theme)
 				return;
 			

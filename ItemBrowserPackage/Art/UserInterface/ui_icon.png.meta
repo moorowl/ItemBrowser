@@ -514,7 +514,7 @@ TextureImporter:
         width: 10
         height: 10
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -523,6 +523,116 @@ TextureImporter:
       bones: []
       spriteID: c5aaedb913c4e4d47934c3e3acf5f529
       internalID: 507896540
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_icon_pin
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 4
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c3faf09168ca494c83388037c4393ca
+      internalID: -561646281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_icon_scroll_up
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 2
+        width: 7
+        height: 5
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 21354e3b1632d2a4580646019cff6996
+      internalID: -532968373
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_icon_scroll_down
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 2
+        width: 7
+        height: 5
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4200d1b5c95cf0742be0981392735fd8
+      internalID: -40713093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_icon_sort_desc
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 0
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7a7112301a750794b9e88e140afca2eb
+      internalID: 1395682133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_icon_sort_asc
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 0
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc1fcd2991cf2c6439dd954cb1e573ef
+      internalID: 2143601009
       vertices: []
       indices: 
       edges: []
@@ -554,9 +664,14 @@ TextureImporter:
       ui_icon_help_old: -2036461585
       ui_icon_layout_grid: -791144543
       ui_icon_layout_list: -299494484
+      ui_icon_pin: -561646281
       ui_icon_requirement: 118495685
+      ui_icon_scroll_down: -40713093
+      ui_icon_scroll_up: -532968373
       ui_icon_settings: 160195236
       ui_icon_sort: 278813827
+      ui_icon_sort_asc: 2143601009
+      ui_icon_sort_desc: 1395682133
       ui_icon_sort_order_asc: 1804492927
       ui_icon_sort_order_desc: 169819583
       ui_icon_structure: 1402510494

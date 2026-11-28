@@ -373,6 +373,50 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: ui_stone_scroll_up
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 17
+        width: 7
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b88e4efc9c0d5d64a852e6b04f688c7f
+      internalID: 1148112576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_stone_scroll_down
+      rect:
+        serializedVersion: 2
+        x: 19
+        y: 17
+        width: 7
+        height: 5
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 49bf6f6d0d8e0ee4cb7e55045339fde0
+      internalID: 491091629
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -398,6 +442,8 @@ TextureImporter:
       ui_slot_highlight_border_1: -721327084
       ui_slot_selected_border: 671984917
       ui_slot_toggled_border: 467336100
+      ui_stone_scroll_down: 491091629
+      ui_stone_scroll_up: 1148112576
       ui_tab: 847757023
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0

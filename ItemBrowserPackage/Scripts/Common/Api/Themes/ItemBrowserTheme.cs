@@ -17,18 +17,20 @@ namespace ItemBrowser.Common.Api.Themes {
 			ColorReplacements = colorReplacements;
 		}
 
-		public static IEnumerable<ItemBrowserTheme> GetAllThemesFromDataBlocks() {
-			return ScriptableData.GetDataBlocks<ItemBrowserThemeDataBlock>().Where(theme => theme.isEnabled).Select(theme => {
-				var spriteReplacements = ScriptableData.GetDataBlocks<ItemBrowserThemeSpriteReplacementDataBlock>()
-					.Where(replacement => replacement.theme.address == theme.address)
-					.ToList();
+		public static ItemBrowserTheme FromDataBlock(ItemBrowserThemeDataBlock dataBlock) {
+			var spriteReplacements = ScriptableData.GetDataBlocks<ItemBrowserThemeSpriteReplacementDataBlock>()
+				.Where(replacement => replacement.theme.address == dataBlock.address)
+				.ToList();
 			
-				var colorReplacements = ScriptableData.GetDataBlocks<ItemBrowserThemeColorReplacementDataBlock>()
-					.Where(replacement => replacement.theme.address == theme.address)
-					.ToList();
+			var colorReplacements = ScriptableData.GetDataBlocks<ItemBrowserThemeColorReplacementDataBlock>()
+				.Where(replacement => replacement.theme.address == dataBlock.address)
+				.ToList();
 			
-				return new ItemBrowserTheme(theme, spriteReplacements, colorReplacements);
-			});
+			return new ItemBrowserTheme(dataBlock, spriteReplacements, colorReplacements);
+		}
+
+		public static IEnumerable<ItemBrowserTheme> GetAllFromDataBlocks() {
+			return ScriptableData.GetDataBlocks<ItemBrowserThemeDataBlock>().Where(theme => theme.isEnabled).Select(FromDataBlock);
 		}
 	}
 }

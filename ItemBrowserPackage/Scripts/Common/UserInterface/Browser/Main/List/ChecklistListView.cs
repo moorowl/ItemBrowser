@@ -15,8 +15,8 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			return ItemBrowserAPI.Registry.ChecklistFilters;
 		}
 
-		public override List<Grouping> GetGroupings() {
-			return ItemBrowserAPI.Registry.ChecklistGroupings;
+		public override List<CategoryFilter> GetCategoryFilters() {
+			return ItemBrowserAPI.Registry.ChecklistCategoryFilters;
 		}
 
 		public override HashSet<ObjectDataCD> GetIncludedObjects() {

@@ -796,18 +796,12 @@ namespace ItemBrowser.Content.VanillaData {
 
 		private static void AddGroupings(ItemBrowserRegistry registry) {
 			// none
-			registry.AddGrouping(new Grouping("ItemBrowser-GroupingNames/None") {
-				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Creatures | FilterAndSorterScope.Checklist
+			registry.AddCategoryFilter(new CategoryFilter("ItemBrowser-CategoryFilters/None") {
+				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Creatures | FilterAndSorterScope.Cooking | FilterAndSorterScope.Checklist
 			});
-			
-			/* mod
-			registry.AddGrouping(new Grouping("ItemBrowser-GroupingNames/Mod") {
-				Scope = FilterAndSorterScope.All
-			});*/
-			
+
 			// category
-			var categoryNames = new List<string>();
-			var objectIdToCategoryIndex = new Dictionary<ObjectID, int>();
+			var objectIdToCategory = new Dictionary<ObjectID, HashSet<DataBlockAddress>>();
 			var objectIDCategoryCollection = Manager.ui.parentCategoryCollection.Get();
 			
 			foreach (ObjectIDCategoryDataBlock parentCategory in objectIDCategoryCollection) {
@@ -815,33 +809,31 @@ namespace ItemBrowser.Content.VanillaData {
 					foreach (ObjectIDCategoryDataBlock subCategory in parentCategory.orderedSubCategories.Get()) {
 						if (subCategory.icon != null) {
 							subCategory.UpdateObjectIdsSet();
-							
-							var categoryIndex = categoryNames.Count;
-							categoryNames.Add($"ItemCategory/{subCategory.name}");
-				
-							foreach (var objectId in subCategory.ObjectIds)
-								objectIdToCategoryIndex.Add(objectId, categoryIndex);
+
+							foreach (var objectId in subCategory.ObjectIds) {
+								if (!objectIdToCategory.ContainsKey(objectId))
+									objectIdToCategory[objectId] = new HashSet<DataBlockAddress>();
+
+								objectIdToCategory[objectId].Add(subCategory.address);
+							}
 						}
 					}
 				}
 			}
 
-			var noCategoryIndex = categoryNames.Count;
-			categoryNames.Add("NoCategory");
-			registry.AddGrouping(new Grouping("ItemBrowser-GroupingNames/Category") {
-				Terms = categoryNames.ToArray(),
-				Function = objectData => objectIdToCategoryIndex.GetValueOrDefault(objectData.objectID, noCategoryIndex),
+			registry.AddCategoryFilter(new CategoryFilter("ItemBrowser-CategoryFilters/CreativeCategory") {
+				PrimaryCategories = objectIDCategoryCollection
+					.Where(parentCategory => parentCategory.icon != null && parentCategory.orderedSubCategories != null)
+					.Select(parentCategory => new CategoryFilter.PrimaryCategory($"ItemCategory/{parentCategory.name}") {
+						IconFromSprite = parentCategory.icon,
+						SecondaryCategories = parentCategory.orderedSubCategories.Get().Select(subCategory => new CategoryFilter.SecondaryCategory($"ItemCategory/{subCategory.name}") {
+							IconFromSprite = subCategory.icon,
+							Function = objectData => objectIdToCategory.TryGetValue(objectData.objectID, out var belongsToCategories) && belongsToCategories.Contains(subCategory.address),
+						})
+						.ToList()
+					})
+					.ToList(),
 				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Creatures | FilterAndSorterScope.Checklist
-			});
-			
-			// cooking
-			registry.AddGrouping(new Grouping("ItemBrowser-GroupingNames/Cooking") {
-				Terms = new[] {
-					"ItemBrowser-GroupNames/Ingredients",
-					"ItemBrowser-GroupNames/CookedFood"
-				},
-				Function = objectData => PugDatabase.HasComponent<CookedFoodCD>(objectData) ? 1 : 0,
-				Scope = FilterAndSorterScope.Cooking
 			});
 		}
 

@@ -186,6 +186,30 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		private List<TextAndFormatFields> GetDescriptionForExtraAmount() {
 			var lines = new List<TextAndFormatFields>();
 
+			if (objectListView.CurrentCategoryFilterPrimaryCategory != null) {
+				var currentPrimaryCategory = objectListView.CurrentCategoryFilter.PrimaryCategories[objectListView.CurrentCategoryFilterPrimaryCategory.Value];
+
+				lines.Add(new TextAndFormatFields {
+					text = "ItemBrowser-General/ActiveCategoryFilter",
+					color = UserInterfaceUtility.AlmostWhiteColor
+				});
+				lines.Add(new TextAndFormatFields {
+					text = $"- {PugText.ProcessText(currentPrimaryCategory.Name, currentPrimaryCategory.NameFormatFields, true, false)}",
+					dontLocalize = true,
+					color = UserInterfaceUtility.DescriptionColor
+				});
+
+				if (objectListView.CurrentCategoryFilterSecondaryCategory != null) {
+					var currentSecondaryCategory = currentPrimaryCategory.SecondaryCategories[objectListView.CurrentCategoryFilterSecondaryCategory.Value];
+					
+					lines.Add(new TextAndFormatFields {
+						text = $"- {PugText.ProcessText(currentSecondaryCategory.Name, currentSecondaryCategory.NameFormatFields, true, false)}",
+						dontLocalize = true,
+						color = UserInterfaceUtility.DescriptionColor
+					});
+				}
+			}
+
 			if (filtersPanel.FiltersToInclude.Any()) {
 				lines.Add(new TextAndFormatFields {
 					text = "ItemBrowser-General/ActiveFiltersIncluding",

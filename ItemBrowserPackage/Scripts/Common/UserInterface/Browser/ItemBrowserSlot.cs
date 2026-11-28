@@ -337,7 +337,9 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 
 		public virtual void UpdateVisuals() {
-			background.sprite = rarityBorders[0];
+			if (background != null && rarityBorders is { Length: > 0 })
+				background.sprite = rarityBorders[0];
+
 			if (favoritedBorder != null)
 				favoritedBorder.gameObject.SetActive(IsFavorited);
 
@@ -362,7 +364,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			}
 			
 			var rarityIndex = (int) objectInfo.rarity;
-			if (rarityIndex >= 0 && rarityIndex < rarityBorders.Length)
+			if (background != null && rarityIndex >= 0 && rarityIndex < rarityBorders.Length)
 				background.sprite = rarityBorders[rarityIndex];
 
 			if (ShouldIconBeHidden())

@@ -59,10 +59,10 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			UpdateLastSelectedElement();
 
 			// update is done from here to allow search result changes to happen immediately on other lists
-			itemsListView.UpdateSearchAndListRefresh();
+			/*itemsListView.UpdateSearchAndListRefresh();
 			creaturesListView.UpdateSearchAndListRefresh();
 			checklistListView.UpdateSearchAndListRefresh();
-			cookingListView.UpdateSearchAndListRefresh();
+			cookingListView.UpdateSearchAndListRefresh();*/
 		}
 
 		private void UpdateControllerInput() {

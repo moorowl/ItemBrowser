@@ -66,7 +66,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 					for (var i = 0; i < icons.Length; i++) {
 						var icon = icons[i];
 						icon.sprite = iconSprite;
-						icon.material = UserInterfaceUtility.GetUISpriteColorReplaceMaterial();
+						icon.sharedMaterial = UserInterfaceUtility.GetSharedUISpriteColorReplaceMaterial();
 						icon.transform.localPosition = iconObjectInfo.iconOffset;
 						UserInterfaceUtility.ApplyObjectIconTransform(icon, iconObjectInfo, 1f);
 					

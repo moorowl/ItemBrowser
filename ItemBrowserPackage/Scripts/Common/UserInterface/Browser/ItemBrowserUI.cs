@@ -42,7 +42,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			
 			contextView.IsShowing = false;
 
-			_allThemes = ItemBrowserTheme.GetAllThemesFromDataBlocks()
+			_allThemes = ItemBrowserTheme.GetAllFromDataBlocks()
 				.OrderBy(theme => theme.DisplayOrder)
 				.ThenBy(theme => API.Localization.GetLocalizedTerm(theme.Term) ?? theme.Term)
 				.ToList();
