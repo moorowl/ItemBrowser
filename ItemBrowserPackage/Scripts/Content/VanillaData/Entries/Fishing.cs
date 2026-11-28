@@ -14,6 +14,7 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 		public Tileset Tileset { get; set; }
 		public CatchType Type { get; set; }
 		public float Chance { get; set; }
+		public int MinimumFishingPower { get; set; }
 		
 		public enum CatchType {
 			Fish,
@@ -51,7 +52,8 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 								Result = drop.Item,
 								Tileset = tileset,
 								Type = catchType,
-								Chance = drop.Chance
+								Chance = drop.Chance,
+								MinimumFishingPower = FishingTable.GetSkillRequiredForWater(tileset)
 							};
 							registry.Register(ObjectEntryType.Source, drop.Item, 0, entry);
 							
@@ -64,7 +66,8 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 								Result = drop.Item,
 								Biome = biome,
 								Type = catchType,
-								Chance = drop.Chance
+								Chance = drop.Chance,
+								MinimumFishingPower = FishingTable.GetSkillRequiredForBiome(biome)
 							};
 							registry.Register(ObjectEntryType.Source, drop.Item, 0, entry);
 							registry.Register(ObjectEntryType.Usage, ObjectID.Water, 0, entry);

@@ -67,10 +67,20 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 					color = UserInterfaceUtility.DescriptionColor
 				});
 			}
+			description.AddPadding();
 			description.AddLine(new TextAndFormatFields {
 				text = $"ItemBrowser-ObjectEntryDescriptions/Fishing_1_{entry.Type}",
 				formatFields = new[] {
 					UserInterfaceUtility.FormatChance(entry.Chance)
+				},
+				dontLocalizeFormatFields = true,
+				color = UserInterfaceUtility.DescriptionColor
+			});
+			description.AddPadding();
+			description.AddLine(new TextAndFormatFields {
+				text = $"ItemBrowser-ObjectEntryDescriptions/Fishing_2",
+				formatFields = new[] {
+					entry.MinimumFishingPower.ToString()
 				},
 				dontLocalizeFormatFields = true,
 				color = UserInterfaceUtility.DescriptionColor
