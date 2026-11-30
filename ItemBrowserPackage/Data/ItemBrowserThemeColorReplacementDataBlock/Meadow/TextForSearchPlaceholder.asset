@@ -29,7 +29,7 @@ MonoBehaviour:
     m_address:
       m_low: 5558699319540295649
       m_high: 5370917476460309723
-  colorReplacement: {r: 0.81960785, g: 0.58431375, b: 0.45882353, a: 0}
+  colorReplacement: {r: 0.6745098, g: 0.5686275, b: 0.5137255, a: 1}
   references:
     version: 2
     RefIds: []

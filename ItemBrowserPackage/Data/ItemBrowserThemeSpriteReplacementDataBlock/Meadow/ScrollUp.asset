@@ -27,10 +27,9 @@ MonoBehaviour:
       m_high: -152623098679890440
   spriteVariable:
     m_address:
-      m_low: -9190668171460531553
-      m_high: -8020462339601376678
-  spriteReplacement: {fileID: -519692874, guid: b5862403f91fa6a43a80ab776563639d,
-    type: 3}
+      m_low: -6803653474607700261
+      m_high: 1084659534163652282
+  spriteReplacement: {fileID: 620663628, guid: b5862403f91fa6a43a80ab776563639d, type: 3}
   references:
     version: 2
     RefIds: []
