@@ -10,9 +10,21 @@ using PugTilemap;
 
 namespace ItemBrowser.Common.UserInterface.SlotIcons {
 	public class BasicSlotIcon : SlotIcon {
-		public override ContainedObjectsBuffer ContainedObject => new() {
-			objectData = _objectsToDisplay.CurrentObjectData
-		};
+		private static readonly Dictionary<ObjectID, int> LevelOverrides = new();
+
+		public override ContainedObjectsBuffer ContainedObject {
+			get {
+				var baseObjectData = _objectsToDisplay.CurrentObjectData;
+				return new ContainedObjectsBuffer {
+					objectData = new ObjectDataCD {
+						objectID = baseObjectData.objectID,
+						amount = baseObjectData.amount,
+						variation = LevelOverrides.TryGetValue(baseObjectData.objectID, out var levelOverride) ? levelOverride : baseObjectData.variation,
+						variationUpdateCount = baseObjectData.variationUpdateCount
+					}
+				};
+			}
+		}
 		public override (int Min, int Max) Amount { get; } = (1, 1);
 
 		private readonly CyclingObjectData _objectsToDisplay;
@@ -39,6 +51,32 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 
 		public override void Update(SlotUIBase slot) {
 			_objectsToDisplay.Update(slot);
+
+			if (slot is ItemBrowserSlot { IsSelected: true })
+				UpdateLevelOverriding();
+		}
+
+		private void UpdateLevelOverriding() {
+			var canBeUpgraded = ObjectCategoryTagsCD.HasTag(PugDatabase.GetComponent<ObjectCategoryTagsCD>(ContainedObject.objectID).tagsBitMask, ObjectCategoryTag.CanBeUpgraded);
+
+			if (canBeUpgraded) {
+				var baseLevel = PugDatabase.GetComponent<LevelCD>(ContainedObject.objectID).level;
+				var currentLevelOverride = LevelOverrides.GetValueOrDefault(ContainedObject.objectID, baseLevel);
+				var newLevelOverride = currentLevelOverride;
+
+				if (InputHelper.IsPreviewPreviousLevelHeld && currentLevelOverride > baseLevel)
+					newLevelOverride--;
+					
+				if (InputHelper.IsPreviewNextLevelHeld && currentLevelOverride < LevelScaling.GetMaxLevel())
+					newLevelOverride++;
+
+				if (newLevelOverride != currentLevelOverride) {
+					if (newLevelOverride == baseLevel)
+						LevelOverrides.Remove(ContainedObject.objectID);
+					else
+						LevelOverrides[ContainedObject.objectID] = newLevelOverride;
+				}
+			}
 		}
 		
 		public override bool HasBeenDiscovered(SlotUIBase slot, out float temporaryTimeRemaining) {
@@ -92,7 +130,8 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 				});
 			}
 
-			if (showTechnicalInfo) {
+			var objectInfo = PugDatabase.GetObjectInfo(objectData.objectID, objectData.variation);
+			if (showTechnicalInfo && objectInfo != null) {
 				// object id
 				lines.Add(new TextAndFormatFields {
 					text = "ItemBrowser-TechnicalInfo/ObjectIdAndVariation",
@@ -127,8 +166,6 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 					});
 				}
 
-				var objectInfo = PugDatabase.GetObjectInfo(objectData.objectID, objectData.variation);
-				
 				// authoring
 				var authoringPrefab = objectInfo.prefabInfo.GetAuthoring();
 				if (authoringPrefab != null) {
@@ -196,16 +233,30 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 		}
 
 		public override List<TextAndFormatFields> GetHoverStats(SlotUIBase slot, bool previewReinforced) {
-			if (!HasBeenDiscovered(slot, out _) || InputHelper.IsShowTechnicalInfoHeld)
+			if (!HasBeenDiscovered(slot, out _))
 				return base.GetHoverStats(slot, previewReinforced);
 
-			var lines = slot.GetHoverStats(ContainedObject, previewReinforced, false);
+			var lines = new List<TextAndFormatFields>();
+
+			if (!InputHelper.IsShowTechnicalInfoHeld) {
+				if (LevelOverrides.ContainsKey(ContainedObject.objectID)) {
+					lines.Add(new TextAndFormatFields {
+						text = "ItemBrowser-General/PreviewingLevel",
+						formatFields = new[] {
+							PugDatabase.GetComponent<LevelCD>(ContainedObject.objectID).level.ToString()
+						},
+						dontLocalizeFormatFields = true,
+						color = ItemBrowserAPI.ItemBrowserUI.GetPreviewingLevelColor()
+					});
+				}
+				
+				lines.AddRange(slot.GetHoverStats(ContainedObject, previewReinforced, false) ?? new List<TextAndFormatFields>());
+			}
 
 			var displayNameNote = ObjectUtility.GetUnlocalizedDisplayNameNote(_objectsToDisplay.CurrentObjectData);
 			if (displayNameNote == null)
 				return lines;
 
-			lines ??= new List<TextAndFormatFields>();
 			lines.Insert(0, new TextAndFormatFields {
 				text = displayNameNote,
 				color = UserInterfaceUtility.DescriptionColor

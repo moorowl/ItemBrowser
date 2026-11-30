@@ -23,6 +23,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		public MainView mainView;
 		public DetailsView detailsView;
 		public Gradient temporarilyDiscoveredGradient;
+		public Gradient previewingLevelGradient;
 		public PugText[] buttonHintNameLines;
 		public PugText[] buttonHintGlyphLines;
 		public PugText[] buttonHintAmountLines;
@@ -286,6 +287,10 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 
 		public Color GetTemporarilyDiscoveredColor() {
 			return temporarilyDiscoveredGradient?.Evaluate(Time.time % 1f) ?? Color.white;
+		}
+		
+		public Color GetPreviewingLevelColor() {
+			return previewingLevelGradient?.Evaluate(Time.time % 1f) ?? Color.white;
 		}
 		
 		[HarmonyPatch]
