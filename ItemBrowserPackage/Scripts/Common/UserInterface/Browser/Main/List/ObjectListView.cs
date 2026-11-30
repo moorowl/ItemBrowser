@@ -17,7 +17,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		public VirtualObjectList objectList;
 		public SearchBar searchInput;
 		public ObjectListView[] otherListsToSyncSearchWith;
-		public FiltersPanel[] filtersPanels;
+		public FiltersPanel filtersPanel;
 		public CategoryFilterList primaryCategoryFilterList;
 		public CategoryFilterList secondaryCategoryFilterList;
 		public bool canHideUndiscoveredObjects;
@@ -33,7 +33,6 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		public int ExcludedObjects { get; private set; }
 		public int ExcludedObjectsFromFilters { get; private set; }
 		
-		private FiltersPanel PrimaryFiltersPanel => filtersPanels[0];
 		private readonly Dictionary<Filter, FilterResults> _filterResults = new();
 		private FilterResults _discoveredFilterResults;
 		
@@ -94,13 +93,13 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 				_sorterResults.Add(SorterResults.Create(sorter, GetIncludedObjects()));
 
 			// Setup filters
-			PrimaryFiltersPanel.Clear();
+			filtersPanel.Clear();
 
 			var filterGroups = GetFilters().GroupBy(x => x.Group)
 				.ToDictionary(group => group.Key, group => group.Select(x => x.Filter).ToList());
 
 			foreach (var group in filterGroups) {
-				PrimaryFiltersPanel.AddFilterGroup(group.Key, group.Value);
+				filtersPanel.AddFilterGroup(group.Key, group.Value);
 
 				foreach (var filter in group.Value)
 					_filterResults[filter] = FilterResults.Create(filter, GetIncludedObjects());
@@ -151,11 +150,11 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 
 		private bool UpdateDynamicFilterResults() {
-			if (PrimaryFiltersPanel.ActiveDynamicFilters.Any() && Time.time >= _lastListRefreshFromDynamicFiltersTime + DynamicFiltersRefreshInterval) {
+			if (filtersPanel.ActiveDynamicFilters.Any() && Time.time >= _lastListRefreshFromDynamicFiltersTime + DynamicFiltersRefreshInterval) {
 				var shouldRefresh = false;
 				var includedObjects = GetIncludedObjects();
 
-				foreach (var filter in PrimaryFiltersPanel.ActiveDynamicFilters) {
+				foreach (var filter in filtersPanel.ActiveDynamicFilters) {
 					var updatedFilterResults = FilterResults.Create(filter, includedObjects);
 
 					if (!_filterResults.ContainsKey(filter) || !FilterResults.Equals(updatedFilterResults, _filterResults[filter])) {
@@ -209,9 +208,10 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 		
 		public void ToggleFiltersPanel() {
-			var shouldShow = !PrimaryFiltersPanel.IsShowing;
-			foreach (var panel in filtersPanels)
-				panel.IsShowing = shouldShow;
+			filtersPanel.IsShowing = !filtersPanel.IsShowing;
+			
+			foreach (var otherList in otherListsToSyncSearchWith)
+				otherList.filtersPanel.IsShowing = filtersPanel.IsShowing;
 		}
 
 		public void NextSort() {
@@ -240,7 +240,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			if (_currentCategoryFilterIndex >= _categoryFilters.Count)
 				_currentCategoryFilterIndex = 0;
 			
-			CurrentCategoryFilterPrimaryCategory = null;
+			CurrentCategoryFilterPrimaryCategory = CurrentCategoryFilter.ArePrimaryCategoriesRelevant ? null : 0;
 			CurrentCategoryFilterSecondaryCategory = null;
 			
 			primaryCategoryFilterList?.scrollWindow.ResetScroll();
@@ -254,7 +254,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			if (_currentCategoryFilterIndex < 0)
 				_currentCategoryFilterIndex = _categoryFilters.Count - 1;
 			
-			CurrentCategoryFilterPrimaryCategory = null;
+			CurrentCategoryFilterPrimaryCategory = CurrentCategoryFilter.ArePrimaryCategoriesRelevant ? null : 0;
 			CurrentCategoryFilterSecondaryCategory = null;
 			
 			primaryCategoryFilterList?.scrollWindow.ResetScroll();
@@ -285,21 +285,21 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 				CurrentCategoryFilterPrimaryCategory,
 				CurrentCategoryFilterSecondaryCategory
 			);
-			
-			if (primaryCategoryFilterList != null)
-				primaryCategoryFilterList.SetPrimaryCategories(CurrentCategoryFilter.PrimaryCategories);
-			if (secondaryCategoryFilterList != null)
-				secondaryCategoryFilterList.SetSecondaryCategories(CurrentCategoryFilterPrimaryCategory != null ? CurrentCategoryFilter.PrimaryCategories[CurrentCategoryFilterPrimaryCategory.Value].SecondaryCategories : new List<CategoryFilter.SecondaryCategory>());
-			
-			var shouldPrimaryCategoryBeVisible = CurrentCategoryFilter.PrimaryCategories.Count > 1;
-			var shouldSecondaryCategoryBeVisible = shouldPrimaryCategoryBeVisible || (CurrentCategoryFilterPrimaryCategory != null && CurrentCategoryFilter.PrimaryCategories[CurrentCategoryFilterPrimaryCategory.Value].SecondaryCategories.Count > 0);
-					
-			if (primaryCategoryFilterList != null)
+
+			if (primaryCategoryFilterList != null && secondaryCategoryFilterList != null) {
+				var shouldPrimaryCategoryBeVisible = CurrentCategoryFilter.ArePrimaryCategoriesRelevant && CurrentCategoryFilter.PrimaryCategories.Count > 0;
 				primaryCategoryFilterList.gameObject.SetActive(shouldPrimaryCategoryBeVisible);
-					
-			if (secondaryCategoryFilterList != null)
+
+				if (shouldPrimaryCategoryBeVisible)
+					primaryCategoryFilterList.SetPrimaryCategories(CurrentCategoryFilter.PrimaryCategories);
+
+				var shouldSecondaryCategoryBeVisible = shouldPrimaryCategoryBeVisible || (CurrentCategoryFilter.PrimaryCategories.Count > 0 && !CurrentCategoryFilter.ArePrimaryCategoriesRelevant);
 				secondaryCategoryFilterList.gameObject.SetActive(shouldSecondaryCategoryBeVisible);
-			
+
+				if (shouldSecondaryCategoryBeVisible)
+					secondaryCategoryFilterList.SetSecondaryCategories(CurrentCategoryFilterPrimaryCategory == null ? new List<CategoryFilter.SecondaryCategory>() : CurrentCategoryFilter.PrimaryCategories[CurrentCategoryFilterPrimaryCategory.Value].SecondaryCategories);
+			}
+
 			RequestListRefresh(false);
 		}
 		
@@ -388,8 +388,8 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		private bool MatchesFilters(ObjectDataCD objectData) {
 			return !(canHideUndiscoveredObjects && OptionsManager.Instance.DiscoveryMode && _isSearchTermEmpty && !_discoveredFilterResults.Matches(objectData))
 			       && _categoryFilterResults[_currentCategoryFilterIndex].Matches(objectData)
-			       && PrimaryFiltersPanel.FiltersToInclude.All(group => group.Any(filter => _filterResults[filter].Matches(objectData)))
-			       && !PrimaryFiltersPanel.FiltersToExclude.Any(group => group.Any(filter => _filterResults[filter].Matches(objectData)));
+			       && filtersPanel.FiltersToInclude.All(group => group.Any(filter => _filterResults[filter].Matches(objectData)))
+			       && !filtersPanel.FiltersToExclude.Any(group => group.Any(filter => _filterResults[filter].Matches(objectData)));
 		}
 		
 		public abstract List<Sorter> GetSorters();

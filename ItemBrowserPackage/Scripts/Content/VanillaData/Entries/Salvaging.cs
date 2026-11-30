@@ -22,7 +22,8 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 					var hasDurability = PugDatabase.TryGetComponent<DurabilityCD>(objectData, out var durabilityCD);
 					var hasLevel = PugDatabase.TryGetComponent<LevelCD>(objectData, out var levelCD);
 
-					if (!objectInfo.tags.Contains(ObjectCategoryTag.CanBeSalvaged) || objectInfo.rarity == Rarity.Legendary)
+					var canBeSalvaged = ObjectCategoryTagsCD.HasTag(PugDatabase.GetComponent<ObjectCategoryTagsCD>(objectData).tagsBitMask, ObjectCategoryTag.CanBeSalvaged);
+					if (!canBeSalvaged || objectInfo.rarity == Rarity.Legendary)
 						continue;
 
 					var totalScrapParts = 1;

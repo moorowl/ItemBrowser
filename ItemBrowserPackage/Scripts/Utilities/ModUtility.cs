@@ -23,8 +23,10 @@ namespace ItemBrowser.Utilities {
 
 		public const long UnknownModId = -1;
 		private const string UnknownModName = "(Unknown Mod)";
+		private const string UnknownModNameShort = "?";
 		public const long CoreKeeperModId = 0;
 		private const string CoreKeeperModName = "Core Keeper";
+		private const string CoreKeeperModNameShort = "Ck";
 		
 		internal static void Bake() {
 			BakeDisplayNames();
@@ -78,6 +80,18 @@ namespace ItemBrowser.Utilities {
 				AssociatedObjects[associatedModId].Add(objectData);
 				AssociatedMod.TryAdd(objectData, associatedModId);
 			}
+
+			foreach (var objectData in ObjectUtility.GetAllObjects()) {
+				var associatedModId = GetAssociatedMod(objectData);
+				if (associatedModId != CoreKeeperModId)
+					continue;
+
+				if (!AssociatedObjects.ContainsKey(associatedModId))
+					AssociatedObjects[associatedModId] = new HashSet<ObjectDataCD>();
+				
+				AssociatedObjects[associatedModId].Add(objectData);
+				AssociatedMod.TryAdd(objectData, associatedModId);
+			}
 		}
 
 		private static long GetSourceModOrDefault(ObjectAuthoring objectAuthoring, long defaultModId) {
@@ -86,6 +100,7 @@ namespace ItemBrowser.Utilities {
 			if (AssetToModMap.Value.TryGetValue(objectAuthoring.gameObject.GetInstanceID(), out var modId))
 				return modId;
 			
+			// Fallback to checking based on object name
 			var internalName = objectAuthoring.objectName;
 			if (internalName.Contains(":") && internalName.Length >= 3) {
 				var sourceMod = NormalizeModInternalName(internalName.Split(':')[0]);
@@ -115,6 +130,15 @@ namespace ItemBrowser.Utilities {
 				CoreKeeperModId => CoreKeeperModName,
 				UnknownModId => UnknownModName,
 				_ => DisplayNames.GetValueOrDefault(mod, mod.ToString())
+			};
+		}
+
+		public static string GetShortDisplayName(long mod) {
+			var displayName = GetDisplayName(mod);
+			return mod switch {
+				CoreKeeperModId => CoreKeeperModNameShort,
+				UnknownModId => UnknownModNameShort,
+				_ => displayName[..Math.Min(displayName.Length, 2)]
 			};
 		}
 		

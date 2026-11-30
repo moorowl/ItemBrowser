@@ -187,26 +187,34 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			var lines = new List<TextAndFormatFields>();
 
 			if (objectListView.CurrentCategoryFilterPrimaryCategory != null) {
-				var currentPrimaryCategory = objectListView.CurrentCategoryFilter.PrimaryCategories[objectListView.CurrentCategoryFilterPrimaryCategory.Value];
+				var shouldShowPrimaryCategory = objectListView.CurrentCategoryFilter.PrimaryCategories.Count > 1;
+				var shouldShowSecondaryCategory = objectListView.CurrentCategoryFilterSecondaryCategory != null;
 
-				lines.Add(new TextAndFormatFields {
-					text = "ItemBrowser-General/ActiveCategoryFilter",
-					color = UserInterfaceUtility.AlmostWhiteColor
-				});
-				lines.Add(new TextAndFormatFields {
-					text = $"- {PugText.ProcessText(currentPrimaryCategory.Name, currentPrimaryCategory.NameFormatFields, true, false)}",
-					dontLocalize = true,
-					color = UserInterfaceUtility.DescriptionColor
-				});
+				if (shouldShowPrimaryCategory || shouldShowSecondaryCategory) {
+					var currentPrimaryCategory = objectListView.CurrentCategoryFilter.PrimaryCategories[objectListView.CurrentCategoryFilterPrimaryCategory.Value];
 
-				if (objectListView.CurrentCategoryFilterSecondaryCategory != null) {
-					var currentSecondaryCategory = currentPrimaryCategory.SecondaryCategories[objectListView.CurrentCategoryFilterSecondaryCategory.Value];
-					
 					lines.Add(new TextAndFormatFields {
-						text = $"- {PugText.ProcessText(currentSecondaryCategory.Name, currentSecondaryCategory.NameFormatFields, true, false)}",
-						dontLocalize = true,
-						color = UserInterfaceUtility.DescriptionColor
+						text = "ItemBrowser-General/ActiveCategoryFilter",
+						color = UserInterfaceUtility.AlmostWhiteColor
 					});
+
+					if (shouldShowPrimaryCategory) {
+						lines.Add(new TextAndFormatFields {
+							text = $"- {PugText.ProcessText(currentPrimaryCategory.Name, currentPrimaryCategory.NameFormatFields, true, false)}",
+							dontLocalize = true,
+							color = UserInterfaceUtility.DescriptionColor
+						});	
+					}
+
+					if (shouldShowSecondaryCategory) {
+						var currentSecondaryCategory = currentPrimaryCategory.SecondaryCategories[objectListView.CurrentCategoryFilterSecondaryCategory.Value];
+					
+						lines.Add(new TextAndFormatFields {
+							text = $"- {PugText.ProcessText(currentSecondaryCategory.Name, currentSecondaryCategory.NameFormatFields, true, false)}",
+							dontLocalize = true,
+							color = UserInterfaceUtility.DescriptionColor
+						});
+					}	
 				}
 			}
 

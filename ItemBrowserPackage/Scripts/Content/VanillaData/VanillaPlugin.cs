@@ -77,7 +77,6 @@ namespace ItemBrowser.Content.VanillaData {
 
 			AddSorters(registry);
 			AddFilters(registry);
-			AddGroupings(registry);
 		}
 
 		private static void AddProviders(ItemBrowserRegistry registry) {
@@ -184,7 +183,13 @@ namespace ItemBrowser.Content.VanillaData {
 		}
 		
 		private static void AddFilters(ItemBrowserRegistry registry) {
-			AddFilters_AddedBy(registry);
+			registry.AddCategoryFilter(new CategoryFilter("ItemBrowser-CategoryFilters/None") {
+				Scope = FilterAndSorterScope.All
+			});
+
+			AddFilters_CreativeCategory(registry);
+			AddFilters_AddedByNew(registry);
+			//AddFilters_AddedBy(registry);
 			AddFilters_Damage(registry);
 			AddFilters_Equipment(registry);
 			AddFilters_Type(registry);
@@ -194,6 +199,131 @@ namespace ItemBrowser.Content.VanillaData {
 			AddFilters_Level(registry);
 			AddFilters_SourcesAndUsages(registry);
 			AddFilters_VersionAdded(registry);
+		}
+
+		private static void AddFilters_CreativeCategory(ItemBrowserRegistry registry) {
+			var objectIdToCategory = new Dictionary<ObjectID, HashSet<DataBlockAddress>>();
+			var objectIDCategoryCollection = Manager.ui.parentCategoryCollection.Get();
+			
+			foreach (ObjectIDCategoryDataBlock parentCategory in objectIDCategoryCollection) {
+				if (parentCategory.icon != null && parentCategory.orderedSubCategories != null) {
+					foreach (ObjectIDCategoryDataBlock subCategory in parentCategory.orderedSubCategories.Get()) {
+						if (subCategory.icon != null) {
+							subCategory.UpdateObjectIdsSet();
+
+							foreach (var objectId in subCategory.ObjectIds) {
+								if (!objectIdToCategory.ContainsKey(objectId))
+									objectIdToCategory[objectId] = new HashSet<DataBlockAddress>();
+
+								objectIdToCategory[objectId].Add(subCategory.address);
+							}
+						}
+					}
+				}
+			}
+
+			foreach (var scope in new[] { FilterAndSorterScope.Items, FilterAndSorterScope.Creatures, FilterAndSorterScope.Checklist }) {
+				var relevantObjects = GetIndexedObjectsBasedOnScope(ObjectUtility.GetAllObjects().ToHashSet(), scope);
+				var primaryCategories = new List<CategoryFilter.PrimaryCategory>();
+
+				foreach (ObjectIDCategoryDataBlock parentCategory in objectIDCategoryCollection) {
+					if (parentCategory.icon == null || parentCategory.orderedSubCategories == null)
+						continue;
+					
+					var secondaryCategories = new List<CategoryFilter.SecondaryCategory>();
+					foreach (ObjectIDCategoryDataBlock subCategory in parentCategory.orderedSubCategories.Get()) {
+						if (!relevantObjects.Any(relevantObject => subCategory.ObjectIds.Contains(relevantObject.objectID)))
+							continue;
+						
+						secondaryCategories.Add(new CategoryFilter.SecondaryCategory($"ItemCategory/{subCategory.name}") {
+							IconFromSprite = subCategory.icon,
+							Function = objectData => objectIdToCategory.TryGetValue(objectData.objectID, out var belongsToCategories) && belongsToCategories.Contains(subCategory.address),
+						});
+					}
+
+					if (secondaryCategories.Count > 0) {
+						primaryCategories.Add(new CategoryFilter.PrimaryCategory($"ItemCategory/{parentCategory.name}") {
+							IconFromSprite = parentCategory.icon,
+							SecondaryCategories = secondaryCategories
+						});	
+					}
+				}
+
+				if (primaryCategories.Count > 0) {
+					registry.AddCategoryFilter(new CategoryFilter("ItemBrowser-CategoryFilters/CreativeCategory") {
+						PrimaryCategories = primaryCategories,
+						Scope = scope
+					});
+				}
+			}
+		}
+
+		private static void AddFilters_AddedByNew(ItemBrowserRegistry registry) {
+			const string addedByGroup = "ItemBrowser-Filters/AddedBy";
+			const string unknownModSymbol = "?";
+			
+			var allModIds = API.ModLoader.LoadedMods.OrderBy(mod => ModUtility.GetDisplayName(mod.ModId)).Select(mod => mod.ModId).ToList();
+			allModIds.Insert(0, ModUtility.CoreKeeperModId);
+			allModIds.Add(ModUtility.UnknownModId);
+
+			foreach (var scope in new[] { FilterAndSorterScope.Items, FilterAndSorterScope.Creatures, FilterAndSorterScope.Checklist }) {
+				var secondaryCategories = new List<CategoryFilter.SecondaryCategory>();
+				var associatedObjectsByMod = new Dictionary<long, HashSet<ObjectDataCD>>();
+
+				foreach (var modId in allModIds) {
+					var relevantObjects = GetIndexedObjectsBasedOnScope(ObjectUtility.GetAllObjects().ToHashSet(), scope);
+					associatedObjectsByMod[modId] = ModUtility.GetAssociatedObjects(modId).Where(associatedObject => relevantObjects.Contains(associatedObject)).ToHashSet();
+				}
+
+				if (allModIds.Any(modId => modId != ModUtility.CoreKeeperModId && associatedObjectsByMod[modId].Count > 0)) {
+					registry.AddFilter(addedByGroup, new Filter($"{addedByGroup}_FromMods") {
+						Symbol = "#",
+						Function = ModUtility.IsModded,
+						Scope = scope
+					});
+				}
+				
+				foreach (var modId in allModIds) {
+					var associatedObjects = associatedObjectsByMod[modId];
+					if (associatedObjects.Count == 0)
+						continue;
+					
+					var displayName = ModUtility.GetDisplayName(modId);
+					var shortDisplayName = ModUtility.GetShortDisplayName(modId);
+					var isUnknownMod = modId == ModUtility.UnknownModId;
+
+					if (modId != ModUtility.CoreKeeperModId) {
+						registry.AddFilter(addedByGroup, new Filter($"{addedByGroup}_" + (isUnknownMod ? "FromUnknownMod" : "FromMod")) {
+							Symbol = shortDisplayName,
+							NameFormatFields = new[] { displayName },
+							LocalizeNameFormatFields = false,
+							DescriptionFormatFields = new[] { displayName },
+							LocalizeDescriptionFormatFields = false,
+							Function = objectData => associatedObjects.Contains(objectData),
+							Scope = scope,
+							Group = addedByGroup
+						});
+					}
+					
+					secondaryCategories.Add(new CategoryFilter.SecondaryCategory($"{addedByGroup}_" + (isUnknownMod ? "FromUnknownMod" : "FromMod")) {
+						Symbol = shortDisplayName,
+						NameFormatFields = new[] { displayName },
+						LocalizeNameFormatFields = false,
+						Function = objectData => associatedObjects.Contains(objectData)
+					});
+				}
+
+				if (secondaryCategories.Count >= 2) {
+					registry.AddCategoryFilter(new CategoryFilter("ItemBrowser-CategoryFilters/Mod") {
+						PrimaryCategories = new List<CategoryFilter.PrimaryCategory>() {
+							new("") {
+								SecondaryCategories = secondaryCategories
+							}
+						},
+						Scope = scope
+					});
+				}
+			}
 		}
 
 		private static void AddFilters_AddedBy(ItemBrowserRegistry registry) {
@@ -293,6 +423,28 @@ namespace ItemBrowser.Content.VanillaData {
 					Function = objectData => associatedChecklistObjects.Contains(objectData),
 					Scope = FilterAndSorterScope.Checklist,
 					Group = addedByGroup
+				});
+			}
+
+			if (itemsByMod.Count > 0) {
+				registry.AddCategoryFilter(new CategoryFilter("ItemBrowser-CategoryFilters/Mod") {
+					PrimaryCategories = new List<CategoryFilter.PrimaryCategory> {
+						new CategoryFilter.PrimaryCategory("") {
+							SecondaryCategories = itemsByMod.Select(entry => {
+								var displayName = ModUtility.GetDisplayName(entry.Key);
+								var isUnknownMod = entry.Key == ModUtility.UnknownModId;
+								
+								return new CategoryFilter.SecondaryCategory($"{addedByGroup}_" + (isUnknownMod ? "FromUnknownMod" : "FromMod")) {
+									Symbol = isUnknownMod ? unknownModSymbol : displayName[..Math.Min(displayName.Length, 2)],
+									NameFormatFields = new[] { displayName },
+									LocalizeNameFormatFields = false,
+									Function = objectData => entry.Value.Contains(objectData)
+								};
+							})
+							.ToList()
+						}
+					},
+					Scope = FilterAndSorterScope.Items
 				});
 			}
 		}
@@ -563,10 +715,7 @@ namespace ItemBrowser.Content.VanillaData {
 			});
 			registry.AddFilter(utilityGroup, new Filter($"{utilityGroup}_CookingIngredient") {
 				IconFromObject = ObjectID.HeartBerry,
-				Function = objectData => {
-					var objectInfo = PugDatabase.GetObjectInfo(objectData.objectID, objectData.variation);
-					return objectInfo.tags.Contains(ObjectCategoryTag.CookingIngredient);
-				},
+				Function = objectData => ObjectCategoryTagsCD.HasTag(PugDatabase.GetComponent<ObjectCategoryTagsCD>(objectData).tagsBitMask, ObjectCategoryTag.CookingIngredient),
 				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Checklist
 			});
 			registry.AddFilter(utilityGroup, new Filter($"{utilityGroup}_Paintable") {
@@ -580,7 +729,7 @@ namespace ItemBrowser.Content.VanillaData {
 					if (!ItemBrowserAPI.ObjectEntryRegistry.GetEntries<Crafting>(ObjectEntryType.Source, objectData).Any())
 						return false;
 
-					return ObjectUtility.HasMaterialsInInventoryAndNearbyChestsToCraft(Manager.main.player, objectData);
+					return MaterialInfoUtility.HasMaterialsInInventoryAndNearbyChestsToCraft(Manager.main.player, objectData);
 				},
 				FunctionIsDynamic = true,
 				CausesItemCraftingRequirementsToDisplay = true,
@@ -589,7 +738,7 @@ namespace ItemBrowser.Content.VanillaData {
 			registry.AddFilter(utilityGroup, new Filter($"{utilityGroup}_Craftable") {
 				IconFromObject = ObjectID.CookingPot,
 				Function = objectData => {
-					return ObjectUtility.HasMaterialsInInventoryAndNearbyChestsToCraft(Manager.main.player, objectData);
+					return MaterialInfoUtility.HasMaterialsInInventoryAndNearbyChestsToCraft(Manager.main.player, objectData);
 				},
 				FunctionIsDynamic = true,
 				Scope = FilterAndSorterScope.Cooking
@@ -806,50 +955,7 @@ namespace ItemBrowser.Content.VanillaData {
 				});
 			}
 		}
-
-		private static void AddGroupings(ItemBrowserRegistry registry) {
-			// none
-			registry.AddCategoryFilter(new CategoryFilter("ItemBrowser-CategoryFilters/None") {
-				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Creatures | FilterAndSorterScope.Cooking | FilterAndSorterScope.Checklist
-			});
-
-			// category
-			var objectIdToCategory = new Dictionary<ObjectID, HashSet<DataBlockAddress>>();
-			var objectIDCategoryCollection = Manager.ui.parentCategoryCollection.Get();
-			
-			foreach (ObjectIDCategoryDataBlock parentCategory in objectIDCategoryCollection) {
-				if (parentCategory.icon != null && parentCategory.orderedSubCategories != null) {
-					foreach (ObjectIDCategoryDataBlock subCategory in parentCategory.orderedSubCategories.Get()) {
-						if (subCategory.icon != null) {
-							subCategory.UpdateObjectIdsSet();
-
-							foreach (var objectId in subCategory.ObjectIds) {
-								if (!objectIdToCategory.ContainsKey(objectId))
-									objectIdToCategory[objectId] = new HashSet<DataBlockAddress>();
-
-								objectIdToCategory[objectId].Add(subCategory.address);
-							}
-						}
-					}
-				}
-			}
-
-			registry.AddCategoryFilter(new CategoryFilter("ItemBrowser-CategoryFilters/CreativeCategory") {
-				PrimaryCategories = objectIDCategoryCollection
-					.Where(parentCategory => parentCategory.icon != null && parentCategory.orderedSubCategories != null)
-					.Select(parentCategory => new CategoryFilter.PrimaryCategory($"ItemCategory/{parentCategory.name}") {
-						IconFromSprite = parentCategory.icon,
-						SecondaryCategories = parentCategory.orderedSubCategories.Get().Select(subCategory => new CategoryFilter.SecondaryCategory($"ItemCategory/{subCategory.name}") {
-							IconFromSprite = subCategory.icon,
-							Function = objectData => objectIdToCategory.TryGetValue(objectData.objectID, out var belongsToCategories) && belongsToCategories.Contains(subCategory.address),
-						})
-						.ToList()
-					})
-					.ToList(),
-				Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Creatures | FilterAndSorterScope.Checklist
-			});
-		}
-
+		
 		private static bool TryGetScopeForObjectList(HashSet<ObjectDataCD> objects, out FilterAndSorterScope scope) {
 			scope = FilterAndSorterScope.None;
 			if (objects.Any(IsItemIndexed))
@@ -874,6 +980,19 @@ namespace ItemBrowser.Content.VanillaData {
 			return scope != FilterAndSorterScope.None;
 		}
 
+		private static List<ObjectDataCD> GetIndexedObjectsBasedOnScope(HashSet<ObjectDataCD> allObjects, FilterAndSorterScope scope) {
+			var results = new List<ObjectDataCD>();
+
+			if (scope.HasFlag(FilterAndSorterScope.Items))
+				results.AddRange(allObjects.Where(IsItemIndexed));
+			if (scope.HasFlag(FilterAndSorterScope.Creatures))
+				results.AddRange(allObjects.Where(IsCreatureIndexed));
+			if (scope.HasFlag(FilterAndSorterScope.Checklist))
+				results.AddRange(allObjects.Where(IsChecklistObject));
+			
+			return results;
+		}
+
 		private static bool IsItemIndexed(ObjectDataCD objectData) {
 			var objectInfo = PugDatabase.GetObjectInfo(objectData.objectID, objectData.variation);
 			if (objectInfo == null)
@@ -884,8 +1003,8 @@ namespace ItemBrowser.Content.VanillaData {
 			
 			if (objectInfo.objectType is ObjectType.Creature or ObjectType.Critter && !PugDatabase.HasComponent<PetCD>(objectData))
 				return false;
-			
-			if (!ObjectUtility.IsPrimaryVariation(objectData))
+
+			if (!ObjectUtility.IsPrimaryVariation(objectData) && !ObjectCategoryTagsCD.HasTag(PugDatabase.GetComponent<ObjectCategoryTagsCD>(objectData).tagsBitMask, ObjectCategoryTag.Destructible))
 				return false;
 			
 			return !objectInfo.isCustomScenePrefab;

@@ -215,7 +215,7 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 			}
 
 			if (ItemBrowserAPI.IsItemIndexed(objectData) && !showTechnicalInfo) {
-				ObjectUtility.GetTotalAmountInInventoryAndNearbyChests(Manager.main.player, objectData, out var inInventory, out var inNearbyChests);
+				MaterialInfoUtility.GetTotalAmountInInventoryAndNearbyChests(Manager.main.player, objectData, out var inInventory, out var inNearbyChests);
 
 				if (inInventory > 0 || inNearbyChests > 0) {
 					lines.Add(new TextAndFormatFields {

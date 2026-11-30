@@ -52,7 +52,7 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 				});
 			}
 
-			ObjectUtility.GetTotalAmountInInventoryAndNearbyChests(Manager.main.player, _tag, out var inInventory, out var inNearbyChests);
+			MaterialInfoUtility.GetTotalAmountInInventoryAndNearbyChests(Manager.main.player, _tag, out var inInventory, out var inNearbyChests);
 
 			if (inInventory > 0 || inNearbyChests > 0) {
 				lines.Add(new TextAndFormatFields {

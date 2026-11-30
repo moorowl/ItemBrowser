@@ -9,6 +9,8 @@ namespace ItemBrowser.Common.Api.SortingAndFiltering {
 
 		public List<PrimaryCategory> PrimaryCategories { get; set; } = new();
 		public FilterAndSorterScope Scope { get; set; } = FilterAndSorterScope.All;
+
+		public bool ArePrimaryCategoriesRelevant => !(PrimaryCategories.Count == 1 && PrimaryCategories[0].Name == string.Empty);
 		
 		public CategoryFilter(string name) {
 			Name = name;
@@ -25,8 +27,8 @@ namespace ItemBrowser.Common.Api.SortingAndFiltering {
 
 			public List<SecondaryCategory> SecondaryCategories = new();
 
-			public PrimaryCategory(string name) {
-				Name = name;
+			public PrimaryCategory(string name = null) {
+				Name = name ?? string.Empty;
 			}
 		}
 

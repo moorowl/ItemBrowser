@@ -133,7 +133,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		}
 
 		public float GetCurrentWindowHeight() {
-			return (float) (IsPrimaryCategoryList ? _primaryCategories.Count : _secondaryCategories.Count) * spread;
+			return (IsPrimaryCategoryList ? _primaryCategories.Count : _secondaryCategories.Count) * spread + (1f / 16f);
 		}
 
 		private float GetSideStartPosition(int size) {

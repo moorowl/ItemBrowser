@@ -22,10 +22,11 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		private float _currentScroll;
 		private int _prevStartIndex;
 		private int _prevSelectedSlot;
-		private readonly List<Entry> _listEntries = new();
+		private List<ObjectDataCD> _objects = new();
+		private int _effectiveObjectCount;
+		private int _filteredOutCount;
 		private readonly Dictionary<int, int> _slotToEntryIndex = new();
 		private VirtualObjectListLayout _layout;
-		private int _filteredOutCount;
 
 		public override bool isShowing => gameObject.activeInHierarchy;
 		public override UIScrollWindow uiScrollWindow => GetComponent<UIScrollWindow>();
@@ -80,12 +81,12 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 
 			var previousScrollPosition = uiScrollWindow.GetScrollPosition();
 			
-			_listEntries.Clear();
-			foreach (var objectData in objects)
-				_listEntries.Add(Entry.Object(objectData));
+			_objects = objects;
+			_effectiveObjectCount = _objects.Count;
+			_filteredOutCount = filteredOutCount;
 
 			if (filteredOutCount > 0)
-				_listEntries.Add(Entry.ExtraAmount(filteredOutCount));
+				_effectiveObjectCount++;
 
 			UpdateList();
 			
@@ -115,7 +116,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 		public void TrySelectListItem(int slotIndex) {
 			GetLayoutInfo(_layout, out _, out _, out _, out _);
 			
-			if (_listEntries.Count == 0 || UserInterfaceUtility.IsUsingMouseAndKeyboard)
+			if (_effectiveObjectCount == 0 || UserInterfaceUtility.IsUsingMouseAndKeyboard)
 				return;
 
 			GetLayoutInfo(_layout, out _, out _, out var listItems, out _);
@@ -144,7 +145,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			
 			GetLayoutInfo(_layout, out _, out var columns, out _, out _);
 
-			return indexOfElement >= _listEntries.Count - _listEntries.Count % columns;
+			return indexOfElement >= _effectiveObjectCount - _effectiveObjectCount % columns;
 		}
 
 		public bool IsTopElementSelected() {
@@ -175,7 +176,7 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			GetLayoutInfo(_layout, out _, out var columns, out var listItems, out _);
 			
 			if (listItems.Count > columns) {
-				var totalRows = math.ceil((float) _listEntries.Count / columns);
+				var totalRows = math.ceil((float) _effectiveObjectCount / columns);
 				return spread * totalRows - 1f / 16f;
 			}
 
@@ -199,53 +200,31 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 
 			for (var i = 0; i < listSlots.Count; i++) {
 				var entryToShowIndex = baseOffset + i;
-				if (entryToShowIndex >= num2 || entryToShowIndex >= _listEntries.Count) {
+				if (entryToShowIndex >= num2 || entryToShowIndex >= _effectiveObjectCount) {
 					listSlots[i].gameObject.SetActive(false);
 					continue;
 				}
-				
-				var entry = _listEntries[entryToShowIndex];
 
 				if (i >= listSlots.Count || i >= num2)
 					continue;
 
-				var listSlot = listSlots[i];
+				var listSlot = (VirtualObjectListSlot) listSlots[i];
 				listSlot.gameObject.SetActive(true);
+				listSlot.visibleSlotIndex = i;
+				
+				if (_filteredOutCount > 0 && entryToShowIndex == _effectiveObjectCount - 1)
+					listSlot.SetExtraAmount(_filteredOutCount);
+				else
+					listSlot.SetObject(_objects[entryToShowIndex]);
 
-				switch (entry.Type) {
-					case EntryType.Object:
-						var objectSlot = (VirtualObjectListSlot) listSlot;
-						objectSlot.visibleSlotIndex = i;
-						objectSlot.SetObject(entry.ObjectData);
-
-						var objectSlotOffsetInColumn = i % columns;
-						var objectSlotRow = i / columns;
-						objectSlot.transform.localPosition = new Vector3(
-							sideStartPosition + objectSlotOffsetInColumn * spread,
-							num4 - objectSlotRow * spread - num3,
-							0f
-						);
-						objectSlot.OnDeselectSlot();
-
-						break;
-					case EntryType.ExtraAmount:
-						listSlot.gameObject.SetActive(true);
-						
-						var extraAmountSlot = (VirtualObjectListSlot) listSlot;
-						extraAmountSlot.visibleSlotIndex = i;
-						extraAmountSlot.SetExtraAmount(entry.Amount);
-
-						var extraAmountSlotOffsetInColumn = i % columns;
-						var extraAmountSlotRow = i / columns;
-						extraAmountSlot.transform.localPosition = new Vector3(
-							sideStartPosition + extraAmountSlotOffsetInColumn * spread,
-							num4 - extraAmountSlotRow * spread - num3,
-							0f
-						);
-						extraAmountSlot.OnDeselectSlot();
-						
-						break;
-				}
+				var listSlotOffsetInColumn = i % columns;
+				var listSlotRow = i / columns;
+				listSlot.transform.localPosition = new Vector3(
+					sideStartPosition + listSlotOffsetInColumn * spread,
+					num4 - listSlotRow * spread - num3,
+					0f
+				);
+				listSlot.OnDeselectSlot();
 
 				_slotToEntryIndex[i] = entryToShowIndex;
 			}

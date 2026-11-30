@@ -57,12 +57,6 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			UpdateAvailableTabs();
 			UpdateControllerInput();
 			UpdateLastSelectedElement();
-
-			// update is done from here to allow search result changes to happen immediately on other lists
-			/*itemsListView.UpdateSearchAndListRefresh();
-			creaturesListView.UpdateSearchAndListRefresh();
-			checklistListView.UpdateSearchAndListRefresh();
-			cookingListView.UpdateSearchAndListRefresh();*/
 		}
 
 		private void UpdateControllerInput() {
