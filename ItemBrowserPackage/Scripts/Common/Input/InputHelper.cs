@@ -17,7 +17,7 @@ namespace ItemBrowser.Common.Input {
 		private const PlayerInput.InputType SpawnItemInput = (PlayerInput.InputType) 39004;
 		private const PlayerInput.InputType ShowTechnicalInfoInput = (PlayerInput.InputType) 39006;
 
-		public static bool IsShowTechnicalInfoHeld => OptionsManager.Instance.AlwaysShowTechnicalInfo || Manager.input.singleplayerInputModule.IsButtonCurrentlyDown(ShowTechnicalInfoInput);
+		public static bool IsShowTechnicalInfoHeld => Manager.input.singleplayerInputModule.IsButtonCurrentlyDown(ShowTechnicalInfoInput);
 		public static bool IsSpawnItemPressed => Manager.input.singleplayerInputModule.WasButtonPressedDownThisFrame(SpawnItemInput);
 		public static bool IsPickUpTenHeld => Manager.input.singleplayerInputModule.IsButtonCurrentlyDown(PlayerInput.InputType.PICK_UP_10);
 		public static bool IsPickUpStackHeld => Manager.input.singleplayerInputModule.IsButtonCurrentlyDown(PlayerInput.InputType.PICK_UP_HALF);

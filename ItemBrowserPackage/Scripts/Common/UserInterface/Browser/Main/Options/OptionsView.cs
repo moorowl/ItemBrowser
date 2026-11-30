@@ -111,14 +111,6 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 				valueText.Render($"ItemBrowser-Options/{(OptionsManager.Instance.ShowSourceMod ? "Enabled" : "Disabled")}");
 			}
 		};
-		private readonly OptionsEntryType _showTechnicalInfo = new() {
-			OnLeftClick = () => {
-				OptionsManager.Instance.AlwaysShowTechnicalInfo = !OptionsManager.Instance.AlwaysShowTechnicalInfo;
-			},
-			UpdateValueText = (valueText, _) => {
-				valueText.Render($"ItemBrowser-Options/{(OptionsManager.Instance.AlwaysShowTechnicalInfo ? "Always" : "KeyHeld")}");
-			}
-		};
 		private readonly OptionsEntryType _hideUndiscovered = new() {
 			OnLeftClick = () => {
 				OptionsManager.Instance.DiscoveryMode = !OptionsManager.Instance.DiscoveryMode;
@@ -223,7 +215,6 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			AddEntry("ItemBrowser-Options/Theme", _theme);
 			AddEntry("ItemBrowser-Options/ShowSourceMod", _showSourceMod);
 			AddEntry("ItemBrowser-Options/ShowButtonHints", _showButtonHints);
-			AddEntry("ItemBrowser-Options/ShowTechnicalInfo", _showTechnicalInfo);
 
 			// Checklist
 			/*AddSection("ItemBrowser-Options/Checklist");

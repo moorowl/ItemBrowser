@@ -77,14 +77,6 @@ namespace ItemBrowser.Common.Options {
 			}
 		}
 		
-		public bool AlwaysShowTechnicalInfo {
-			get => _data.AlwaysShowTechnicalInfo;
-			set {
-				_data.AlwaysShowTechnicalInfo = value;
-				_isDirty = true;
-			}
-		}
-		
 		public bool SearchByEffect {
 			get => _data.SearchByEffect;
 			set {
@@ -290,8 +282,6 @@ namespace ItemBrowser.Common.Options {
 			public int Version { get; set; } = CurrentVersion;
 			public bool ShowSourceMod { get; set; } = true;
 			public bool ShowButtonHints { get; set; } = true;
-			public bool AlwaysShowTechnicalInfo { get; set; }
-			public bool PanelsShiftLayout { get; set; }
 			public bool SearchByEffect { get; set; } = true;
 			public bool SearchByDescription { get; set; } = true;
 			public bool SearchById { get; set; } = true;
