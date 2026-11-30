@@ -12,16 +12,24 @@ using Object = UnityEngine.Object;
 // ReSharper disable InconsistentNaming
 
 public class Main : IMod {
-	public const string Version = "1.6";
-	public const string InternalName = "ItemBrowser";
-	public const string DisplayName = "Item Browser";
+	public static string Version { get; private set; }
+	public static string InternalName { get; private set; }
+	public static string DisplayName { get; private set; }
 
 	internal static AssetBundle AssetBundle { get; private set; }
 	
 	public void EarlyInit() {
-		Logger.LogInfo($"Mod version: {Version}");
+		var loadedMod = API.ModLoader.LoadedMods.First(modInfo => modInfo.Handlers.Contains(this));
+		var loadedModMetadata = loadedMod.Metadata;
+		
+		Version = loadedModMetadata.version;
+		InternalName = loadedModMetadata.name;
+		DisplayName = loadedModMetadata.displayName;
+		if (string.IsNullOrWhiteSpace(DisplayName)) DisplayName = InternalName;
 
-		AssetBundle = API.ModLoader.LoadedMods.First(modInfo => modInfo.Handlers.Contains(this)).AssetBundles[0];
+		AssetBundle = loadedMod.AssetBundles[0];
+		
+		Logger.LogInfo($"Mod version: {Version}");
 	}
 
 	public void Init() {
