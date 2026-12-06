@@ -117,6 +117,8 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 					var castTime = PugDatabase.TryGetComponent<CooldownCD>(objectData, out var cooldown) ? cooldown.cooldown : 0f;
 					var objectToCraft = parchmentRecipeCD.objectToCraft;
 					var objectToCraftInfo = PugDatabase.GetObjectInfo(objectToCraft.objectID, objectToCraft.variation);
+					if (objectToCraftInfo == null || objectToCraftInfo.requiredObjectsToCraft.Count == 0)
+						continue;
 
 					var entry = new Crafting {
 						Result = (objectToCraft.objectID, objectToCraft.variation),
