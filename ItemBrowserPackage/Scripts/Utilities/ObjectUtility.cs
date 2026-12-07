@@ -46,6 +46,17 @@ namespace ItemBrowser.Utilities {
 			ObjectType.Sledge,
 			ObjectType.DrillTool
 		};
+		public static readonly IEnumerable<ObjectType> CreatureObjectTypes = new List<ObjectType> {
+			ObjectType.Creature,
+			ObjectType.Critter,
+			ObjectType.Pet,
+			ObjectType.PlayerType
+		};
+		public static readonly IEnumerable<ObjectType> PlaceableObjectTypes = new List<ObjectType> {
+			ObjectType.PlaceablePrefab,
+			ObjectType.TrainingDummy,
+			ObjectType.NonObtainable
+		};
 		
 		private static readonly Dictionary<ObjectID, string> InternalNames = new();
 		private static readonly Dictionary<ObjectDataCD, string> DisplayNames = new();
@@ -59,6 +70,7 @@ namespace ItemBrowser.Utilities {
 		private static readonly Dictionary<ObjectDataCD, Sprite> IconOverrides = new();
 		internal static readonly Dictionary<ObjectCategoryTag, HashSet<ObjectDataCD>> TagLookup = new();
 		private static readonly Dictionary<ObjectID, int> InteractSounds = new();
+		private static readonly Dictionary<ObjectDataCD, List<int2>> PlacementOrientations = new();
 		
 		internal static void Bake() {
 			BakeDisplayNamesAndNotes();
@@ -67,6 +79,7 @@ namespace ItemBrowser.Utilities {
 			BakeConditions();
 			BakeTagLookup();
 			BakeInteractSounds();
+			BakePlacementOrientations();
 		}
 
 		private static void BakeDisplayNamesAndNotes() {
@@ -377,6 +390,49 @@ namespace ItemBrowser.Utilities {
 			void TryAddSound(ObjectDataCD objectData, int sound) {
 				if (sound != 0)
 					InteractSounds.TryAdd(objectData.objectID, sound);
+			}
+		}
+		
+		private static void BakePlacementOrientations() {
+			PlacementOrientations.Clear();
+
+			var databaseBankCD = ClientWorldStateSystem.PugDatabaseBank;
+			
+			foreach (var objectData in GetAllObjects()) {
+				if (!PugDatabase.TryGetComponent<ObjectPropertiesCD>(objectData, out var objectPropertiesCD))
+					continue;
+
+				if (!objectPropertiesCD.Has(PropertyID.PlaceableObject.placeableObject))
+					continue;
+
+				if (!objectPropertiesCD.Has(PropertyID.PlaceableObject.canBePlacedOnLava)
+				    && !objectPropertiesCD.Has(PropertyID.PlaceableObject.canBePlacedOnObjects)
+				    && !objectPropertiesCD.Has(PropertyID.PlaceableObject.canBePlacedOnBlockingObjects)
+				    && !objectPropertiesCD.Has(PropertyID.PlaceableObject.canBePlacedOnPit)
+				    && !objectPropertiesCD.Has(PropertyID.PlaceableObject.canBePlacedOnBlockingObjects)
+				    && !objectPropertiesCD.Has(PropertyID.PlaceableObject.canBePlacedOnPlayer)
+				    && !objectPropertiesCD.Has(PropertyID.PlaceableObject.canBePlacedOnImmuneTiles)
+				    && !objectPropertiesCD.Has(PropertyID.PlaceableObject.canNotBePlacedOnObjects)
+				    && !objectPropertiesCD.Has(PropertyID.PlaceableObject.canBePlacedOnAnyWalkableTile)
+				    && !objectPropertiesCD.Has(PropertyID.PlaceableObject.canBePlacedOnLowColliders))
+					continue;
+
+				ref var objectInfo = ref PugDatabase.GetEntityObjectInfo(objectData.objectID, databaseBankCD.databaseBankBlob, objectData.variation);
+				if (!PlaceableObjectTypes.Contains(objectInfo.objectType))
+					continue;
+
+				var orientations = new List<int2> {
+					objectInfo.prefabTileSize
+				};
+
+				if (PugDatabase.HasComponent<DirectionCD>(objectData) && (objectInfo.prefabTileSize.x > 1 || objectInfo.prefabTileSize.y > 1)) {
+					var rotatedOrientation = new int2(objectInfo.prefabTileSize.y, objectInfo.prefabTileSize.x);
+					
+					if (rotatedOrientation.x != objectInfo.prefabTileSize.x)
+						orientations.Add(rotatedOrientation);
+				}
+
+				PlacementOrientations.TryAdd(objectData, orientations);
 			}
 		}
 		
@@ -774,6 +830,29 @@ namespace ItemBrowser.Utilities {
 		
 		public static int GetInteractSoundId(ObjectID id, int variation) {
 			return GetInteractSoundId(new ObjectDataCD { objectID = id, variation = variation });
+		}
+		
+		public static bool TryGetPlacementOrientations(ObjectDataCD objectData, out List<int2> orientations) {
+			return PlacementOrientations.TryGetValue(objectData, out orientations);
+		}
+		
+		public static bool TryGetPlacementOrientations(ObjectID id, int variation, out List<int2> orientations) {
+			return TryGetPlacementOrientations(new ObjectDataCD { objectID = id, variation = variation }, out orientations);
+		}
+
+		public static IEnumerable<(int2 Orientation, HashSet<ObjectDataCD> AssociatedObjects)> GetAllUniquePlacementOrientations() {
+			var map = new Dictionary<int2, HashSet<ObjectDataCD>>();
+
+			foreach (var (objectData, orientations) in PlacementOrientations) {
+				foreach (var orientation in orientations) {
+					if (!map.ContainsKey(orientation))
+						map[orientation] = new HashSet<ObjectDataCD>();
+
+					map[orientation].Add(objectData);
+				}
+			}
+			
+			return map.OrderBy(entry => entry.Key.x * 1000 + entry.Key.y).Select(entry => (entry.Key, entry.Value));
 		}
 
 		public static bool TryGetEntityMono(ObjectDataCD objectData, out EntityMonoBehaviour entityMono) {

@@ -4,14 +4,17 @@ using ItemBrowser.Utilities;
 
 namespace ItemBrowser.Common.Api.SortingAndFiltering {
 	public class FilterResults {
-		public HashSet<ObjectDataCD> Results;
+		public readonly HashSet<ObjectDataCD> Results;
+		
+		private readonly bool _isVariationImportant;
 
-		private FilterResults(HashSet<ObjectDataCD> matches) {
+		private FilterResults(HashSet<ObjectDataCD> matches, bool isVariationImportant) {
 			Results = matches;
+			_isVariationImportant = isVariationImportant;
 		}
 
 		public bool Matches(ObjectDataCD objectData) {
-			if (objectData.variation > 0 && !ObjectUtility.IsPrimaryVariation(objectData))
+			if (!_isVariationImportant && objectData.variation > 0 && !ObjectUtility.IsPrimaryVariation(objectData))
 				return Results.Contains(objectData) || Results.Contains(new ObjectDataCD { objectID = objectData.objectID });
 			
 			return Results.Contains(objectData);
@@ -24,7 +27,7 @@ namespace ItemBrowser.Common.Api.SortingAndFiltering {
 					matches.Add(objectData);
 			}
 
-			return new FilterResults(matches);
+			return new FilterResults(matches, filter.VariationIsImportant);
 		}
 
 		public static bool Equals(FilterResults a, FilterResults b) {

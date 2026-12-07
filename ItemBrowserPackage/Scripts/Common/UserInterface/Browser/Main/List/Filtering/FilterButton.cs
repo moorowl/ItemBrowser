@@ -77,10 +77,18 @@ namespace ItemBrowser.Common.UserInterface.Browser {
 			}
 
 			if (showSymbol) {
+				var useAltFont = filter.Symbol.Length >= 3;
+				var isSingleCharacter = filter.Symbol.Length == 1;
+
 				foreach (var symbol in symbols) {
+					symbol.style.fontFace = useAltFont ? TextManager.FontFace.thinTiny : TextManager.FontFace.boldSmall;
 					symbol.Render(filter.Symbol);
-					// Offset 1px left because single letters don't center nicely
-					symbol.transform.localPosition = new Vector3(symbol.displayedTextString.Length == 1 ? -1f / 16f : 0f, symbol.transform.localPosition.y, symbol.transform.localPosition.z);
+
+					symbol.transform.localPosition = new Vector3(
+						isSingleCharacter ? -1f / 16f : 0f, // single letters don't center nicely
+						useAltFont ? -1f / 16f : 0f,
+						symbol.transform.localPosition.z
+					);
 				}
 			}
 		}

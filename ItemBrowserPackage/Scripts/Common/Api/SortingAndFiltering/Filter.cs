@@ -21,6 +21,7 @@ namespace ItemBrowser.Common.Api.SortingAndFiltering {
 		// Causes the item list to constantly refresh. Should be used if the function checks something that can change during gameplay
 		public bool FunctionIsDynamic { get; set; }
 		public bool CausesItemCraftingRequirementsToDisplay { get; set; }
+		public bool VariationIsImportant { get; set; }
 		public FilterAndSorterScope Scope { get; set; } = FilterAndSorterScope.All;
 		
 		public Filter(string name, string description = null) {

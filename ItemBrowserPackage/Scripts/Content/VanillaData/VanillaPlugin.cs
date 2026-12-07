@@ -197,6 +197,7 @@ namespace ItemBrowser.Content.VanillaData {
 			AddFilters_Faction(registry);
 			AddFilters_Rarity(registry);
 			AddFilters_Level(registry);
+			AddFilters_PlacementSize(registry);
 			AddFilters_SourcesAndUsages(registry);
 			AddFilters_VersionAdded(registry);
 		}
@@ -890,6 +891,47 @@ namespace ItemBrowser.Content.VanillaData {
 					Function = objectData => ObjectUtility.GetBaseLevel(objectData) == level,
 					Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Checklist,
 					Group = levelGroup
+				});
+			}
+		}
+		
+		private static void AddFilters_PlacementSize(ItemBrowserRegistry registry) {
+			// Placement size
+			const string placementSizeGroup = "ItemBrowser-Filters/PlacementSize";
+			const int maxNormalPlacementSize = 4;
+
+			var largeObjects = new HashSet<ObjectDataCD>();
+			
+			foreach (var (placementSize, associatedObjects) in ObjectUtility.GetAllUniquePlacementOrientations()) {
+				if (placementSize.x > maxNormalPlacementSize || placementSize.y > maxNormalPlacementSize) {
+					foreach (var associatedObject in associatedObjects)
+						largeObjects.Add(associatedObject);
+						
+					continue;
+				}
+				
+				registry.AddFilter(placementSizeGroup, new Filter($"{placementSizeGroup}_PlacementSize") {
+					Symbol = $"{placementSize.x}x{placementSize.y}",
+					NameFormatFields = new[] { $"{placementSize.x}x{placementSize.y}" },
+					LocalizeNameFormatFields = false,
+					DescriptionFormatFields = new[] { $"{placementSize.x}x{placementSize.y}" },
+					LocalizeDescriptionFormatFields = false,
+					Function = objectData => associatedObjects.Contains(objectData),
+					VariationIsImportant = true,
+					Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Checklist,
+					Group = placementSizeGroup
+				});
+			}
+
+			if (largeObjects.Count > 0) {
+				registry.AddFilter(placementSizeGroup, new Filter($"{placementSizeGroup}_PlacementSize_Large") {
+					Symbol = "XL",
+					DescriptionFormatFields = new[] { $"{maxNormalPlacementSize}x{maxNormalPlacementSize}" },
+					LocalizeDescriptionFormatFields = false,
+					Function = objectData => largeObjects.Contains(objectData),
+					VariationIsImportant = true,
+					Scope = FilterAndSorterScope.Items | FilterAndSorterScope.Checklist,
+					Group = placementSizeGroup
 				});
 			}
 		}
