@@ -64,11 +64,19 @@ namespace ItemBrowser.Common.UserInterface.SlotIcons {
 				var currentLevelOverride = LevelOverrides.GetValueOrDefault(ContainedObject.objectID, baseLevel);
 				var newLevelOverride = currentLevelOverride;
 
-				if (InputHelper.IsPreviewPreviousLevelHeld && currentLevelOverride > baseLevel)
-					newLevelOverride--;
+				if (currentLevelOverride > baseLevel) {
+					ItemBrowserAPI.ItemBrowserUI.ShowButtonHint(ButtonHint.PreviousLevel);
 					
-				if (InputHelper.IsPreviewNextLevelHeld && currentLevelOverride < LevelScaling.GetMaxLevel())
-					newLevelOverride++;
+					if (InputHelper.IsPreviewPreviousLevelHeld)
+						newLevelOverride--;
+				}
+
+				if (currentLevelOverride < LevelScaling.GetMaxLevel()) {
+					ItemBrowserAPI.ItemBrowserUI.ShowButtonHint(ButtonHint.NextLevel);
+					
+					if (InputHelper.IsPreviewNextLevelHeld)
+						newLevelOverride++;
+				}
 
 				if (newLevelOverride != currentLevelOverride) {
 					if (newLevelOverride == baseLevel)
