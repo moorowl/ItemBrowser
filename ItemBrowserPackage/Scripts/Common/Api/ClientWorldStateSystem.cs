@@ -1,8 +1,12 @@
 ﻿using System.Collections.Generic;
+using HarmonyLib;
+using Pug.Conversion;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.NetCode;
+using UnityEngine;
+// ReSharper disable InconsistentNaming
 
 namespace ItemBrowser.Common.Api {
 	[UpdateInGroup(typeof(SimulationSystemGroup))]
@@ -88,6 +92,30 @@ namespace ItemBrowser.Common.Api {
 
 			exists = false;
 			return ref _defaultLootTable;
+		}
+
+		[HarmonyPatch]
+		private static class ReenableCustomSceneTableConversion {
+			private static bool IsRunningCustomSceneTableConverter;
+
+			[HarmonyPatch(typeof(CustomScenePostConverter), "PostConvert")]
+			[HarmonyPrefix]
+			public static void CustomScenePostConverter_PostConvert_Prefix(GameObject authoringObject) {
+				IsRunningCustomSceneTableConverter = true;
+			}
+			
+			[HarmonyPatch(typeof(CustomScenePostConverter), "PostConvert")]
+			[HarmonyPostfix]
+			public static void CustomScenePostConverter_PostConvert_Postfix(GameObject authoringObject) {
+				IsRunningCustomSceneTableConverter = false;
+			}
+
+			[HarmonyPatch(typeof(PostConverter), "get_IsServer")]
+			[HarmonyPostfix]
+			public static void PostConverter_get_IsServer(ref bool __result) {
+				if (IsRunningCustomSceneTableConverter)
+					__result = true;
+			}
 		}
 	}
 }

@@ -42,6 +42,9 @@ namespace ItemBrowser.Content.VanillaData.Entries {
 					for (var i = 0; i < objectInfo.requiredObjectsToCraft.Count; i++) {
 						var craftingObject = objectInfo.requiredObjectsToCraft[i];
 
+						if (PugDatabase.HasComponent<CookedFoodCD>(craftingObject.objectID))
+							continue;
+
 						var minAmount = (craftingObject.amount * (Constants.minMaterialToGainFromSalvage * objectInfo.salvageMultiplier));
 						var maxAmount = (craftingObject.amount * (Constants.maxMaterialToGainFromSalvage * objectInfo.salvageMultiplier));
 						if (!hasDurability || !hasLevel)

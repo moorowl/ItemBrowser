@@ -39,7 +39,8 @@ namespace ItemBrowser.Utilities {
 			ObjectType.PaintTool,
 			ObjectType.Bucket,
 			ObjectType.RoofingTool,
-			ObjectType.Seeder
+			ObjectType.Seeder,
+			ObjectType.AreaSnapshotTool
 		};
 		public static readonly IEnumerable<ObjectType> MiningToolObjectTypes = new List<ObjectType> {
 			ObjectType.MiningPick,

@@ -1617,6 +1617,10 @@ namespace ItemBrowser.Content {
 			ObjectID.CobraMerchantIdol,
 		});
 		
+		public static readonly ObjectsAddedByVersion Ck1312 = new("1.3.1.2", ObjectID.AreaSnapshotCameraTool, new[] {
+			ObjectID.AreaSnapshotCameraTool
+		});
+		
 		public static readonly ObjectsAddedByVersion[] AllVersions = {
 			Ck044,
 			Ck046,
@@ -1642,7 +1646,8 @@ namespace ItemBrowser.Content {
 			Ck12,
 			Ck121,
 			Ck13,
-			Ck131
+			Ck131,
+			Ck1312
 		};
 	}
 }
